@@ -250,9 +250,21 @@
       & .cx-rail__bar { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 2px; transform-origin: left; transform: scaleX(var(--p, 0)); }
       & .cx-ch4 .cx-copy { top: 2vh; right: var(--margin); width: auto; }
       & .cx-ch4 .cx-title, & .cx-service__desc, & .cx-pts i { display: none; }
-      & .cx-service { top: auto; bottom: 74px; right: var(--margin); width: auto; max-width: 600px; }
+      /* Hung from the ground line (70 % of the chapter, world.ts groundY) rather than the bottom edge,
+         so the counter always clears the point labels (ground + 16 px, about 18 px tall). */
+      & .cx-service { top: calc(70% + 48px); bottom: auto; right: var(--margin); width: auto; max-width: 600px; }
       & .cx-service > * + * { margin-top: 6px; }
       & .cx-service__name { font-size: clamp(26px, 3.6vw, 36px); }
+      /* Short phones: the lit point label already says which service is shown; drop the counter so
+         the name, line and link fit between the ground line and the bottom edge. */
+      @media (max-height: 700px) {
+        & .cx-service__n { display: none; }
+      }
+      /* Very short phones (about 600 px tall): the one-line heading goes too; the name and the link to
+         the service page remain. */
+      @media (max-height: 600px) {
+        & .cx-service .cx-caption { display: none; }
+      }
       & .cx-ch5 .cx-copy { top: 3vh; right: var(--margin); width: auto; max-width: 600px; }
       & .cx-ch5 .cx-body { font-size: 14px; }
       & .cx-logo { left: 50%; top: 31%; height: 34vh; }
