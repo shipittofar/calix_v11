@@ -87,6 +87,25 @@ export const postalAddress = z
   })
   .strict();
 
+/**
+ * The twinkling star field behind the footer (components/layout/FooterStars.tsx). Absent means the
+ * defaults below; a value equal to them is not written, so a file nobody customised stays readable
+ * by releases from before this setting existed.
+ */
+export const STAR_DENSITIES = ["low", "medium", "high"] as const;
+export const STAR_SPEEDS = ["slow", "medium", "fast"] as const;
+export const STAR_COLOURS = ["gold", "ivory", "travertine"] as const;
+export const footerStars = z
+  .object({
+    enabled: z.boolean(),
+    density: z.enum(STAR_DENSITIES),
+    speed: z.enum(STAR_SPEEDS),
+    colour: z.enum(STAR_COLOURS),
+  })
+  .strict();
+export type FooterStars = z.infer<typeof footerStars>;
+export const FOOTER_STARS_DEFAULT: FooterStars = { enabled: true, density: "medium", speed: "slow", colour: "gold" };
+
 const meta = {
   version: z.literal(STORE_VERSION),
   revision: z.number().int().nonnegative(),
@@ -113,6 +132,7 @@ export const settingsFile = z
         copyrightText: plainText(120)
           .refine((v) => !/\{(?!year\})[^}]*\}/.test(v), "Only the {year} placeholder is supported.")
           .optional(),
+        stars: footerStars.optional(),
       })
       .strict(),
     form: z

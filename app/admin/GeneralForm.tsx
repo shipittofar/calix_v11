@@ -18,12 +18,63 @@ const LABELS: Record<string, string> = {
   "phone.display": "Main phone, as shown",
   replyTime: "Reply time",
   copyrightText: "Copyright line",
+  "stars.enabled": "Show the stars",
+  "stars.density": "Star density",
+  "stars.speed": "Twinkle speed",
+  "stars.colour": "Colour of the larger stars",
 };
 const label = (name: string) =>
   LABELS[name] ??
   name.replace(/^phone(\d)\.(\w+)$/, "Phone $1 $2").replace(/^profile(\d)\.(\w+)$/, "Profile $1 $2").replace("e164", "number");
 
 const idOf = (name: string) => `f-${name.replace(/\./g, "-")}`;
+
+function Select({
+  name,
+  values,
+  errors,
+  options,
+  help,
+}: {
+  name: string;
+  values: GeneralValues;
+  errors: Record<string, string>;
+  options: Option[];
+  help?: ReactNode;
+}) {
+  const id = idOf(name);
+  const error = errors[name];
+  const described = [help ? `${id}-help` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined;
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label(name)}</label>
+      {help ? (
+        <span id={`${id}-help`} className="field__help">
+          {help}
+        </span>
+      ) : null}
+      <select
+        id={id}
+        name={name}
+        className="input"
+        defaultValue={values[name] ?? ""}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={described}
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      {error ? (
+        <span id={`${id}-error`} className="field__error">
+          {error}
+        </span>
+      ) : null}
+    </div>
+  );
+}
 
 function Field({
   name,
@@ -72,12 +123,14 @@ export function GeneralForm({
   initialValues,
   revision,
   platforms,
+  starOptions,
   extraPhones,
   profileRows,
 }: {
   initialValues: GeneralValues;
   revision: number;
   platforms: Option[];
+  starOptions: { density: Option[]; speed: Option[]; colour: Option[] };
   extraPhones: number;
   profileRows: number;
 }) {
@@ -218,6 +271,23 @@ export function GeneralForm({
           maxLength={120}
           help={'Optional. Replaces "© 2026 [legal name]." Write {year} for the current year, for example "© {year} CALIX Ltd. All rights reserved."'}
         />
+        <div className="grid gap-4">
+          <p className="font-medium">Stars</p>
+          <p className="type-small text-secondary">
+            Small four-point stars, drawn like the one in the emblem, twinkle slowly behind the footer: a few larger
+            ones over a fine dust of tiny travertine stars. Visitors who ask their device for reduced motion see them
+            still.
+          </p>
+          <label className="choice">
+            <input id={idOf("stars.enabled")} type="checkbox" name="stars.enabled" defaultChecked={values["stars.enabled"] === "on"} />{" "}
+            {label("stars.enabled")}
+          </label>
+          <div className="grid gap-6 md:grid-cols-3">
+            <Select name="stars.density" values={values} errors={errors} options={starOptions.density} help="How many stars there are." />
+            <Select name="stars.speed" values={values} errors={errors} options={starOptions.speed} help="How quickly each star fades in and out." />
+            <Select name="stars.colour" values={values} errors={errors} options={starOptions.colour} help="The fine dust stays travertine." />
+          </div>
+        </div>
       </fieldset>
 
       <p>

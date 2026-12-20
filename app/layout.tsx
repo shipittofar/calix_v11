@@ -15,6 +15,7 @@ import { getPublicSettings } from "@/lib/settings/public";
 import "./globals.css";
 import "./components.css";
 import "./cinema.css";
+import "./footer-stars.css";
 
 // Self-hosted at build time by next/font: no requests to Google from visitors.
 const cormorant = Cormorant_Garamond({

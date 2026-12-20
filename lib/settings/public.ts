@@ -1,7 +1,7 @@
 import "server-only";
 import { site, type Pending } from "@/content/site";
 import { readStore } from "./store";
-import { SOCIAL_PLATFORMS, type SettingsFile, type SocialPlatform } from "./schema";
+import { FOOTER_STARS_DEFAULT, SOCIAL_PLATFORMS, type FooterStars, type SettingsFile, type SocialPlatform } from "./schema";
 
 /**
  * The editable public facts (docs/admin-panel-audit/ADMIN_PANEL_API_GAPS.md §5.1), read at render
@@ -22,6 +22,8 @@ export type PublicSettings = {
   /** The footer line before the email, e.g. "© 2026 CALIX." */
   copyright: { custom: string } | { year: number; owner: string | Pending };
   enquiries: { accepting: true } | { accepting: false; message: string };
+  /** The star field behind the footer. */
+  footerStars: FooterStars;
 };
 
 /** The single profile in content/site.ts, as a typed default. */
@@ -49,6 +51,7 @@ export function toPublicSettings(file: SettingsFile | null, now = new Date()): P
       !file || file.form.acceptingEnquiries
         ? { accepting: true }
         : { accepting: false, message: file.form.pausedMessage ?? "" },
+    footerStars: file?.footer.stars ?? FOOTER_STARS_DEFAULT,
   };
 }
 

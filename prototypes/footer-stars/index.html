@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Footer stars: five studies</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500&display=swap">
+<style>
+  /* Five footer studies: a slow field of small four-point stars (the emblem's star), palette only,
+     solid fills, no glow. Open index.html?v=1 … ?v=5, or no parameter for all five. */
+  :root {
+    --espresso: #2E1E14; --ivory: #F6F1E8; --travertine: #D9C9A8; --gold: #B08D57; --olive: #4B5236;
+    --margin: clamp(20px, 5vw, 72px); --gutter: clamp(16px, 1.7vw, 24px);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--ivory); color: var(--espresso); font-family: Jost, Futura, "Helvetica Neue", Arial, sans-serif; }
+  .study { margin-bottom: 48px; }
+  .study__head { display: flex; gap: 16px; align-items: baseline; padding: 28px var(--margin) 16px; }
+  .study__n { font-family: "Cormorant Garamond", serif; font-size: 44px; color: var(--gold); line-height: 1; }
+  .study__name { font-family: "Cormorant Garamond", serif; font-size: 30px; font-weight: 500; }
+  .study__note { font-size: 14px; color: var(--olive); max-width: 70ch; }
+
+  footer { position: relative; overflow: hidden; background: var(--espresso); color: var(--ivory); border-top: 1px solid var(--gold); }
+  .sky { position: absolute; inset: 0; pointer-events: none; }
+  .sky svg.lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .star { position: absolute; display: block; transform: translate(-50%, -50%); animation: twinkle var(--d) ease-in-out var(--delay) infinite; opacity: var(--lo); }
+  .star svg { display: block; width: 100%; height: 100%; }
+  @keyframes twinkle {
+    0%, 100% { opacity: var(--lo); transform: translate(-50%, -50%) scale(var(--s0, 0.8)); }
+    50% { opacity: var(--hi); transform: translate(-50%, -50%) scale(1); }
+  }
+  @media (prefers-reduced-motion: reduce) { .star { animation: none; opacity: var(--hi); } }
+
+  .wrap { position: relative; max-width: calc(1456px + 2 * var(--margin)); margin-inline: auto; padding: 80px var(--margin); display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); row-gap: 48px; }
+  .brand { grid-column: span 5; }
+  .brand img { height: 44px; width: auto; display: block; }
+  .brand p { margin-top: 24px; font-family: "Cormorant Garamond", serif; font-size: 26px; line-height: 1.375; }
+  nav.services { grid-column: 7 / span 3; }
+  nav.studio { grid-column: span 3; }
+  h2 { font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
+  ul { list-style: none; padding: 0; margin-top: 16px; display: grid; gap: 8px; font-size: 15px; line-height: 1.5; }
+  ul a { color: var(--travertine); text-decoration: none; }
+  .legal { grid-column: 1 / -1; border-top: 1px solid var(--gold); padding-top: 24px; font-size: 15px; line-height: 1.5; color: var(--travertine); }
+  .legal a { color: inherit; }
+  .legal p + p, .legal address { margin-top: 8px; }
+  address { font-style: normal; }
+  .new { outline: 1px dashed var(--gold); outline-offset: 4px; }
+</style>
+</head>
+<body>
+<template id="footer">
+  <footer>
+    <div class="sky"></div>
+    <div class="wrap">
+      <div class="brand">
+        <img src="wordmark-ivory.png" alt="CALIX">
+        <p>CALIX connects strategy, design, technology and growth to build stronger brands and better digital experiences.</p>
+      </div>
+      <nav class="services"><h2>Services</h2><ul>
+        <li><a href="#">Brand Strategy &amp; Identity</a></li><li><a href="#">Web Design &amp; Development</a></li>
+        <li><a href="#">Digital Marketing</a></li><li><a href="#">SEO &amp; GEO</a></li><li><a href="#">Growth &amp; Conversion</a></li>
+      </ul></nav>
+      <nav class="studio"><h2>Studio</h2><ul>
+        <li><a href="#">Work</a></li><li><a href="#">Studio</a></li><li><a href="#">Insights</a></li>
+        <li><a href="#">Start a Project</a></li><li><a href="#">Privacy</a></li><li><a href="#">Instagram</a></li>
+      </ul></nav>
+      <div class="legal">
+        <p>© 2026 Calix Eden Ltd. All rights reserved.</p>
+        <p class="new">Email: <a href="#">info@calixeden.com</a></p>
+        <p>Phone: <a href="#">+989011754128</a></p>
+        <address>Italy</address>
+      </div>
+    </div>
+  </footer>
+</template>
+
+<main id="studies"></main>
+
+<script>
+  // The emblem's star: four concave arms, the vertical longer than the horizontal.
+  const STAR = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 0 Q54 46 78 50 Q54 54 50 100 Q46 54 22 50 Q46 46 50 0Z" fill="currentColor"/></svg>';
+  const C = { gold: "#B08D57", ivory: "#F6F1E8", travertine: "#D9C9A8" };
+
+  function rng(seed) { return () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646; }
+
+  function star(sky, x, y, size, o) {
+    const s = document.createElement("span");
+    s.className = "star";
+    s.innerHTML = STAR;
+    s.style.cssText = `left:${x}%;top:${y}%;width:${size}px;height:${size * 1.25}px;color:${o.color};` +
+      `--d:${o.d}s;--delay:${-o.delay}s;--lo:${o.lo};--hi:${o.hi};--s0:${o.s0 ?? 0.8}`;
+    sky.appendChild(s);
+  }
+
+  const studies = [
+    {
+      name: "Quiet field",
+      note: "About forty very small gold stars scattered across the whole footer. Each fades in and out on its own slow cycle (6–11 s). The calmest option.",
+      draw(sky) {
+        const r = rng(7);
+        for (let i = 0; i < 42; i++) star(sky, r() * 100, r() * 100, 6 + r() * 6, { color: C.gold, d: 6 + r() * 5, delay: r() * 11, lo: 0.15, hi: 0.9 });
+      },
+    },
+    {
+      name: "Constellation",
+      note: "Fewer stars; six of them joined by gold hairlines into a small drawn constellation in the empty corner beside the legal lines, like a construction drawing. Very slow twinkle (8–13 s).",
+      draw(sky) {
+        const pts = [[58, 84], [65, 74], [73, 81], [80, 70], [87, 78], [94, 68]];
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("class", "lines"); svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none");
+        const pl = document.createElementNS(ns, "polyline");
+        pl.setAttribute("points", pts.map((p) => p.join(",")).join(" "));
+        pl.setAttribute("fill", "none"); pl.setAttribute("stroke", C.gold); pl.setAttribute("stroke-width", "1");
+        pl.setAttribute("vector-effect", "non-scaling-stroke"); pl.setAttribute("opacity", "0.45");
+        svg.appendChild(pl); sky.appendChild(svg);
+        const r = rng(3);
+        pts.forEach((p, i) => star(sky, p[0], p[1], i % 2 ? 9 : 13, { color: C.gold, d: 8 + r() * 5, delay: r() * 13, lo: 0.35, hi: 1 }));
+        for (let i = 0; i < 16; i++) star(sky, r() * 100, r() * 100, 4 + r() * 3, { color: C.travertine, d: 8 + r() * 5, delay: r() * 13, lo: 0.1, hi: 0.6 });
+      },
+    },
+    {
+      name: "Horizon",
+      note: "Stars gather along the gold top edge and thin out downwards, so the footer reads as a night sky over the site. The legal line at the bottom stays clear.",
+      draw(sky) {
+        const r = rng(11);
+        for (let i = 0; i < 60; i++) {
+          const y = Math.pow(r(), 2.2) * 62; // denser near the top
+          star(sky, r() * 100, y, 4 + (1 - y / 62) * 7 * r() + 2, { color: r() < 0.25 ? C.ivory : C.gold, d: 5 + r() * 6, delay: r() * 11, lo: 0.1, hi: 0.9 });
+        }
+      },
+    },
+    {
+      name: "Two scales",
+      note: "Five larger stars drawn exactly like the emblem's (16–24 px), breathing very slowly (11–15 s), over a fine dust of tiny travertine stars that flicker a little faster.",
+      draw(sky) {
+        const r = rng(19);
+        [[8, 22], [34, 70], [61, 14], [83, 58], [95, 20]].forEach(([x, y]) =>
+          star(sky, x, y, 16 + r() * 8, { color: C.gold, d: 11 + r() * 4, delay: r() * 15, lo: 0.3, hi: 1, s0: 0.82 }));
+        for (let i = 0; i < 70; i++) star(sky, r() * 100, r() * 100, 2.5 + r() * 2, { color: C.travertine, d: 4 + r() * 3, delay: r() * 7, lo: 0.05, hi: 0.7, s0: 0.6 });
+      },
+    },
+    {
+      name: "On the grid",
+      note: "Stars sit on the intersections of the page's 12-column grid, so they belong to the architecture. They light up one after another in a slow diagonal wave (a full pass about every 14 s).",
+      draw(sky) {
+        const cols = 13, rows = 5;
+        for (let c = 0; c < cols; c++)
+          for (let rr = 0; rr < rows; rr++) {
+            if ((c * 7 + rr * 3) % 3 === 0) continue; // leave some intersections empty
+            const x = 4 + (c / (cols - 1)) * 92, y = 10 + (rr / (rows - 1)) * 80;
+            star(sky, x, y, 10, { color: C.gold, d: 14, delay: 14 - ((c + rr * 2) / (cols + rows * 2)) * 14, lo: 0.18, hi: 1 });
+          }
+      },
+    },
+  ];
+
+  const only = Number(new URLSearchParams(location.search).get("v"));
+  const tpl = document.getElementById("footer");
+  studies.forEach((s, i) => {
+    if (only && only !== i + 1) return;
+    const sec = document.createElement("section");
+    sec.className = "study";
+    sec.id = `v${i + 1}`;
+    sec.innerHTML = `<div class="study__head"><span class="study__n">0${i + 1}</span><div><p class="study__name">${s.name}</p><p class="study__note">${s.note}</p></div></div>`;
+    sec.appendChild(tpl.content.cloneNode(true));
+    s.draw(sec.querySelector(".sky"));
+    document.getElementById("studies").appendChild(sec);
+  });
+</script>
+</body>
+</html>

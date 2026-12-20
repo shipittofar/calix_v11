@@ -10,8 +10,13 @@
 import type { z } from "zod";
 import { site } from "@/content/site";
 import {
+  FOOTER_STARS_DEFAULT,
   SOCIAL_PLATFORMS,
+  STAR_COLOURS,
+  STAR_DENSITIES,
+  STAR_SPEEDS,
   emailAddress,
+  footerStars,
   phoneNumber,
   plainText,
   postalAddress,
@@ -38,6 +43,11 @@ export function valuesFrom(file: SettingsFile | null): GeneralValues {
     email: file?.contact.email ?? "",
     replyTime: file?.contact.replyTime ?? "",
     copyrightText: file?.footer.copyrightText ?? "",
+    // A checkbox: "on" when ticked; an unticked box is not submitted at all.
+    "stars.enabled": (file?.footer.stars ?? FOOTER_STARS_DEFAULT).enabled ? "on" : "",
+    "stars.density": (file?.footer.stars ?? FOOTER_STARS_DEFAULT).density,
+    "stars.speed": (file?.footer.stars ?? FOOTER_STARS_DEFAULT).speed,
+    "stars.colour": (file?.footer.stars ?? FOOTER_STARS_DEFAULT).colour,
     "phone.e164": file?.contact.phonePrimary?.e164 ?? "",
     "phone.display": file?.contact.phonePrimary?.display ?? "",
   };
@@ -88,6 +98,14 @@ export function parseGeneral(values: GeneralValues): ParseResult {
   const email = field(emailAddress, "email");
   const replyTime = field(plainText(40), "replyTime");
   const footerText = field(copyrightText, "copyrightText");
+  const stars = group(footerStars, "stars", {
+    enabled: val("stars.enabled") === "on",
+    density: val("stars.density"),
+    speed: val("stars.speed"),
+    colour: val("stars.colour"),
+  });
+  // The defaults are not written (see footerStars in schema.ts).
+  const customStars = stars && JSON.stringify(stars) !== JSON.stringify(FOOTER_STARS_DEFAULT) ? stars : undefined;
 
   const addressInput = Object.fromEntries(ADDRESS_FIELDS.filter((f) => val(`address.${f}`)).map((f) => [f, val(`address.${f}`)]));
   let address: SettingsFile["business"]["address"];
@@ -152,7 +170,7 @@ export function parseGeneral(values: GeneralValues): ParseResult {
         ...(replyTime ? { replyTime } : {}),
       },
       social: { profiles },
-      footer: footerText ? { copyrightText: footerText } : {},
+      footer: { ...(footerText ? { copyrightText: footerText } : {}), ...(customStars ? { stars: customStars } : {}) },
     },
   };
 }
@@ -168,6 +186,7 @@ export function changedFields(before: GeneralSections | null, after: GeneralSect
     replyTime: JSON.stringify(s?.contact.replyTime),
     socialProfiles: JSON.stringify(s?.social.profiles.map((p) => [p.platform, p.url]) ?? null),
     copyrightText: JSON.stringify(s?.footer.copyrightText),
+    footerStars: JSON.stringify(s?.footer.stars ?? FOOTER_STARS_DEFAULT),
   });
   const a = flat(before);
   const b = flat(after);
@@ -178,3 +197,10 @@ export const platformOptions = (Object.keys(SOCIAL_PLATFORMS) as SocialPlatform[
   value: key,
   label: SOCIAL_PLATFORMS[key].label,
 }));
+
+const titleCase = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
+export const starOptions = {
+  density: STAR_DENSITIES.map((value) => ({ value, label: titleCase(value) })),
+  speed: STAR_SPEEDS.map((value) => ({ value, label: titleCase(value) })),
+  colour: STAR_COLOURS.map((value) => ({ value, label: value === "gold" ? "Antique gold" : titleCase(value) })),
+};

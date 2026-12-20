@@ -4,6 +4,7 @@ import { services } from "@/content/services";
 import { Fact } from "@/components/ui/Pending";
 import { ContactLines } from "@/components/ui/ContactDetails";
 import { getPublicSettings } from "@/lib/settings/public";
+import { FooterStars } from "./FooterStars";
 import { Wordmark } from "./Wordmark";
 
 export async function SiteFooter() {
@@ -11,7 +12,8 @@ export async function SiteFooter() {
   const { copyright } = settings;
   return (
     <footer className="site-footer surface-inverse border-t border-gold">
-      <div className="container-calix grid-calix gap-y-12 py-20">
+      <FooterStars settings={settings.footerStars} />
+      <div className="container-calix grid-calix relative gap-y-12 py-20">
         <div className="col-span-4 md:col-span-8 lg:col-span-5">
           <Wordmark tone="ivory" heightClass="h-[40px] lg:h-[44px]" />
           <p className="mt-6 font-display text-[26px] leading-snug">{site.positioning}</p>
@@ -78,16 +80,11 @@ export async function SiteFooter() {
                 © {copyright.year} <Fact value={copyright.owner} render={(v) => v} fallback={site.name} />.
               </>
             )}
-            <Fact
-              value={settings.email}
-              render={(v) => (
-                <>
-                  {" "}
-                  Email: {typeof v === "string" ? <a href={`mailto:${v}`}>{v}</a> : v}
-                </>
-              )}
-            />
           </p>
+          <Fact
+            value={settings.email}
+            render={(v) => <p className="mt-2">Email: {typeof v === "string" ? <a href={`mailto:${v}`}>{v}</a> : v}</p>}
+          />
           <ContactLines settings={settings} className="mt-2" />
         </div>
       </div>

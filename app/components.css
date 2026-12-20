@@ -1575,3 +1575,105 @@
     }
   }
 }
+
+@layer components {
+  /* ---------- Footer stars ----------
+     components/layout/FooterStars.tsx. The emblem's four-point star (vertical arm longer, concave
+     sides) as a mask on a solid palette fill: no glow, no gradient. Larger stars breathe (opacity and
+     a slight scale); the dust only fades, which keeps the compositor work small. */
+  .site-footer {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .footer-stars,
+  .footer-stars__dust,
+  .footer-stars__big {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* Admin → Footer → Twinkle speed multiplies every cycle; "slow" is the approved study. */
+  .footer-stars--slow {
+    --pace: 1;
+  }
+
+  .footer-stars--medium {
+    --pace: 0.7;
+  }
+
+  .footer-stars--fast {
+    --pace: 0.45;
+  }
+
+  .footer-star {
+    position: absolute;
+    aspect-ratio: 4 / 5;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 100'%3E%3Cpath d='M40 0Q44 46 68 50Q44 54 40 100Q36 54 12 50Q36 46 40 0Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    opacity: var(--lo);
+    transform: translate(-50%, -50%);
+    /* Position, size, --d and --delay per star: app/footer-stars.css. */
+    animation-duration: calc(var(--d) * var(--pace, 1));
+    animation-delay: calc(var(--delay) * var(--pace, 1));
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+  }
+
+  .footer-star--dust {
+    --lo: 0.05;
+    --hi: 0.7;
+    color: var(--color-travertine);
+    animation-name: footer-star-fade;
+  }
+
+  .footer-star--big {
+    --lo: 0.3;
+    --hi: 1;
+    animation-name: footer-star-breathe;
+  }
+
+  .footer-stars--gold .footer-star--big {
+    color: var(--color-gold);
+  }
+
+  .footer-stars--ivory .footer-star--big {
+    color: var(--color-ivory);
+  }
+
+  .footer-stars--travertine .footer-star--big {
+    color: var(--color-travertine);
+  }
+
+  @keyframes footer-star-fade {
+    0%,
+    100% {
+      opacity: var(--lo);
+    }
+
+    50% {
+      opacity: var(--hi);
+    }
+  }
+
+  @keyframes footer-star-breathe {
+    0%,
+    100% {
+      opacity: var(--lo);
+      transform: translate(-50%, -50%) scale(0.82);
+    }
+
+    50% {
+      opacity: var(--hi);
+      transform: translate(-50%, -50%) scale(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .footer-star {
+      animation: none;
+      opacity: calc((var(--lo) + var(--hi)) / 2);
+    }
+  }
+}

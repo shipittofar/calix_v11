@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { changedFields, parseGeneral, valuesFrom } from "@/lib/settings/general-form";
 import { toPublicSettings } from "@/lib/settings/public";
-import { settingsFile } from "@/lib/settings/schema";
+import { FOOTER_STARS_DEFAULT, settingsFile } from "@/lib/settings/schema";
 import { site } from "@/content/site";
 
 const blank = () => valuesFrom(null);
@@ -105,4 +105,38 @@ test("a cleared field returns to 'not supplied'", () => {
   assert.ok(filled.ok && cleared.ok);
   assert.equal(cleared.sections.contact.replyTime, undefined);
   assert.deepEqual(changedFields(filled.sections, cleared.sections), ["replyTime"]);
+});
+
+test("footer stars: the defaults are shown and never written", () => {
+  assert.deepEqual(toPublicSettings(null).footerStars, FOOTER_STARS_DEFAULT);
+  const v = blank();
+  assert.equal(v["stars.enabled"], "on");
+  const r = parseGeneral(v);
+  assert.ok(r.ok);
+  // Nothing customised: the file keeps no stars entry, so older releases can still read it.
+  assert.equal(r.sections.footer.stars, undefined);
+});
+
+test("footer stars: a customised field round-trips, and switching off is an unticked box", () => {
+  const r = parseGeneral({ ...blank(), "stars.enabled": "", "stars.density": "high", "stars.speed": "fast", "stars.colour": "ivory" });
+  assert.ok(r.ok);
+  assert.deepEqual(r.sections.footer.stars, { enabled: false, density: "high", speed: "fast", colour: "ivory" });
+  const file = settingsFile.parse({
+    version: 1, revision: 1, updatedAt: "2026-12-20T00:00:00.000Z", updatedBy: "t",
+    ...r.sections, form: { acceptingEnquiries: true },
+  });
+  assert.deepEqual(toPublicSettings(file).footerStars, r.sections.footer.stars);
+  // The form starts again from the saved values.
+  assert.equal(valuesFrom(file)["stars.enabled"], "");
+  assert.equal(valuesFrom(file)["stars.density"], "high");
+  const before = parseGeneral(blank());
+  assert.ok(before.ok);
+  assert.deepEqual(changedFields(before.sections, r.sections), ["footerStars"]);
+});
+
+test("footer stars: values outside the lists are refused", () => {
+  const r = parseGeneral({ ...blank(), "stars.colour": "red", "stars.speed": "warp" });
+  assert.ok(!r.ok);
+  assert.ok(r.errors["stars.colour"]);
+  assert.ok(r.errors["stars.speed"]);
 });

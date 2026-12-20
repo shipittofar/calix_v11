@@ -219,6 +219,7 @@ Never delete the only copy of a backup while recovering; work from copies.
 
 **Rollback** means switching back to the previous release directory, then `pm2 restart calix` and **Refresh public pages**.
 - Settings files are format version 1 and stay where they are.
+- **Footer stars** (General settings → Footer, added 2026-12-20) are saved in `settings.json` as `footer.stars` only when they differ from the defaults (on, medium, slow, antique gold). A release from before that date refuses a file that has the entry, and falls back to `settings.json.bak` or the defaults. Before rolling back past it, set the stars back to the defaults and save, so the entry is removed.
 - Rolling back to a release from before the admin panel ignores `SETTINGS_DIR`: the site then shows the details from `content/site.ts`, and email goes to `ENQUIRY_TO` only.
 - Don't roll back below `next` 16.4.1, `zod` 4.6.6 or `nodemailer` 10.1.4. Older versions have published security advisories.
 

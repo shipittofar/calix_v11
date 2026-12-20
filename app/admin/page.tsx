@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/session";
 import { readStore } from "@/lib/settings/store";
-import { EXTRA_PHONES, PROFILE_ROWS, platformOptions, valuesFrom } from "@/lib/settings/general-form";
+import { EXTRA_PHONES, PROFILE_ROWS, platformOptions, starOptions, valuesFrom } from "@/lib/settings/general-form";
 import { GeneralForm } from "./GeneralForm";
 
 export const metadata: Metadata = { title: "General settings" };
@@ -29,6 +29,7 @@ export default async function GeneralSettingsPage() {
         initialValues={valuesFrom(file)}
         revision={file?.revision ?? 0}
         platforms={platformOptions}
+        starOptions={starOptions}
         extraPhones={EXTRA_PHONES}
         profileRows={PROFILE_ROWS}
       />
