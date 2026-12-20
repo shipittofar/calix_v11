@@ -21,9 +21,29 @@ import { palette } from "@/lib/palette";
  * server-rendered chapter content (components/home/cinema/Chapters.tsx), read from data attributes:
  * `.tl[data-in="a b"][data-out="c d"]` enters over u a–b and leaves over c–d. Text is faded, never
  * removed from the accessibility tree; focus moving into a chapter scrolls to that chapter.
+ *
+ * Story time `u` is not scroll distance. Each chapter gets its own scroll length (SCROLL_KEYS, in
+ * screen heights, 18.3 in all), and the scroll position is mapped to `u` piecewise-linearly, so the
+ * chapters' timings stay as they are while the reader has more room for each one (Services: about
+ * one screen per service). When scrolling stops, the page settles on the nearest chapter or
+ * service resting point (`data-cx-rest`), so a fast flick never leaves the reader between scenes.
  */
 
 export const U_TOTAL = 11.3;
+/** Chapter boundaries in story time (u)… */
+const STORY_KEYS = [0, 1.2, 2.8, 4.4, 7.4, 8.9, 10.1, U_TOTAL];
+/** …and the same boundaries in scroll length (screen heights). */
+const SCROLL_KEYS = [0, 1.8, 4.2, 6.8, 12.3, 14.7, 16.7, 18.3];
+export const S_TOTAL = SCROLL_KEYS[SCROLL_KEYS.length - 1];
+const remap = (x: number, from: number[], to: number[]) => {
+  if (x <= from[0]) return to[0];
+  for (let i = 1; i < from.length; i++)
+    if (x <= from[i]) return to[i - 1] + ((x - from[i - 1]) / (from[i] - from[i - 1])) * (to[i] - to[i - 1]);
+  return to[to.length - 1];
+};
+/** Story time at scroll length `s`, and scroll length at story time `u`. */
+const storyU = (s: number) => remap(s, SCROLL_KEYS, STORY_KEYS);
+const scrollS = (u: number) => remap(u, STORY_KEYS, SCROLL_KEYS);
 const CHAPTER_STARTS = [0, 1.2, 2.8, 4.4, 7.4, 8.9, 10.1];
 const WIDTHS = [640, 750, 828, 1080, 1200, 1920, 2048];
 const pickWidth = (need: number, cap: number) => Math.min(cap, WIDTHS.find((x) => x >= need) ?? cap);
@@ -110,7 +130,7 @@ export function startStory(root: HTMLElement): () => void {
     let idx = 0;
     CHAPTER_STARTS.forEach((c, i) => { if (u >= c) idx = i; });
     railBtns.forEach((b, i) => (i === idx ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current")));
-    if (railBar) railBar.style.setProperty("--p", String(u / U_TOTAL));
+    if (railBar) railBar.style.setProperty("--p", String(scrollS(u) / S_TOTAL));
   }
 
   /* ---------------------------------------------------------------- atmosphere */
@@ -138,7 +158,7 @@ export function startStory(root: HTMLElement): () => void {
   }
 
   /* ---------------------------------------------------------------- frame */
-  const state = { u: 0 };
+  const state = { s: 0 };
   let dirty = true;
   const t0 = performance.now();
   function render(u: number) {
@@ -225,8 +245,8 @@ export function startStory(root: HTMLElement): () => void {
 
   function resize() {
     // The track is the stage plus the story's scroll length, so the sticky stage stays in view for
-    // exactly U_TOTAL stage heights of scrolling.
-    track!.style.height = `${(1 + U_TOTAL) * stage!.offsetHeight}px`;
+    // exactly S_TOTAL stage heights of scrolling.
+    track!.style.height = `${(1 + S_TOTAL) * stage!.offsetHeight}px`;
     const rect = stage!.getBoundingClientRect();
     sizeWorld(w, rect.width, rect.height);
     layoutOrigin(w);
@@ -281,8 +301,20 @@ export function startStory(root: HTMLElement): () => void {
   const pendingTimer = window.setTimeout(clearPending, 4000);
   resize();
   const headerH = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-h")) || 0;
+  // Snap points: the story's start and end and every chapter and service resting point, as
+  // fractions of the scroll length.
+  const snapPoints = [0, 1, ...Array.from(stage.querySelectorAll<HTMLElement>("[data-cx-rest]"), (el) => scrollS(Number(el.dataset.cxRest)) / S_TOTAL)]
+    .filter(Number.isFinite)
+    .sort((a, b) => a - b);
+  // Only a stop near a resting point settles on it: resting points can be over two screens apart, and
+  // pulling a reader back across a whole screen they just scrolled would feel like the page resisting.
+  const SNAP_REACH = 0.75 / S_TOTAL;
+  const snapTo = (p: number) => {
+    const near = snapPoints.reduce((a, b) => (Math.abs(b - p) < Math.abs(a - p) ? b : a), snapPoints[0]);
+    return Math.abs(near - p) <= SNAP_REACH ? near : p;
+  };
   const tween = gsap.to(state, {
-    u: U_TOTAL,
+    s: S_TOTAL,
     ease: "none",
     // No script pin: the stage is position: sticky inside the track (app/cinema.css), so the browser
     // keeps it still. Pinning by script made the stage lag a frame behind the first touch scroll on
@@ -290,8 +322,11 @@ export function startStory(root: HTMLElement): () => void {
     scrollTrigger: {
       trigger: track,
       start: () => `top top+=${headerH()}`,
-      end: () => `+=${U_TOTAL * stage.offsetHeight}`,
+      end: () => `+=${S_TOTAL * stage.offsetHeight}`,
       scrub: 1,
+      // Shortly after scrolling stops, settle on the nearest resting point within reach (not the next
+      // one in the scroll direction, so a small nudge never jumps a whole chapter). Never while scrolling.
+      snap: { snapTo, directional: false, inertia: false, delay: 0.3, duration: { min: 0.35, max: 0.9 }, ease: "power2.inOut" },
       invalidateOnRefresh: true,
       onRefresh: () => { resize(); },
     },
@@ -306,7 +341,7 @@ export function startStory(root: HTMLElement): () => void {
     if (!dirty) return;
     dirty = false;
     const t = performance.now();
-    render(state.u);
+    render(storyU(state.s));
     frameAvg = frameAvg * 0.9 + (performance.now() - t) * 0.1;
     if (!degraded && frameAvg > 14) {
       degraded = true;
@@ -317,8 +352,8 @@ export function startStory(root: HTMLElement): () => void {
   };
   gsap.ticker.add(tick);
 
-  /** Scrolls to the moment `u` of the story. */
-  const scrollToU = (u: number) => window.scrollTo({ top: st.start + (u / U_TOTAL) * (st.end - st.start) + 1, behavior: "auto" });
+  /** Scrolls to the moment `u` of the story (story time, mapped to its scroll position). */
+  const scrollToU = (u: number) => window.scrollTo({ top: st.start + (scrollS(u) / S_TOTAL) * (st.end - st.start) + 1, behavior: "auto" });
   const restOf = (el: Element | null) => {
     const ch = el?.closest<HTMLElement>("[data-cx-rest]");
     return ch ? Number(ch.dataset.cxRest) : null;
@@ -390,11 +425,11 @@ export function startStory(root: HTMLElement): () => void {
   requestAnimationFrame(() => ScrollTrigger.refresh());
   // The first frame is drawn now, so every text line has its state before the player marks the
   // story ready (and the later chapters stop being hidden).
-  render(state.u);
+  render(storyU(state.s));
   dirty = false;
 
   // Debug hook in development: __seek(u) renders any moment of the story.
-  if (process.env.NODE_ENV !== "production") (window as unknown as { __seek: (u: number) => void }).__seek = (u) => { state.u = u; render(u); };
+  if (process.env.NODE_ENV !== "production") (window as unknown as { __seek: (u: number) => void }).__seek = (u) => { state.s = scrollS(u); render(u); };
 
   return () => {
     track.style.height = "";

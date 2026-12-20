@@ -73,7 +73,7 @@ Real-browser testing that still needs a person: Safari, Firefox, a real iPhone a
 
 1. `public/cinema/awakening-veins-full.webp` made from the untouched source (`docs/image-spec.md`).
 2. Canvas light exception recorded in `docs/design-system.md` §5.
-3. Scroll length 11.3 screen heights.
+3. Scroll length 11.3 screen heights. *Superseded 20 December 2026: 18.3 screen heights with snapping (see the record at the end).*
 4. The storyboard home page is retired once the new story passes the done gate. Its files were copied to `prototypes/archive/story-storyboard/` at the start of phase 1; `components/home/cinema/Scenes.tsx` is no longer rendered and is removed from the source tree at the done gate.
 
 ## Phase 1 record (14 November 2026)
@@ -301,3 +301,10 @@ The owner supplied a new image for the Marketing window: a dotted gold globe wit
 ## Services 05 Growth image (15 November 2026)
 
 The owner supplied a new image for the Growth window: glass bars rising along a lit curve beside an olive tree, under a travertine arch (`assets/cinema-src/service-growth-arch.webp`, 1086 × 1448, untouched; web master `public/cinema/service-growth-arch.webp`). It replaces storyboard panel 03. Focus 0.56 keeps the bars and the tree in the window. Because the image shows a chart, the window now carries the "Illustration, not client work" label (`SV_ILLUSTRATION[4]`), so it cannot be read as a client result. All five Services windows now use owner-supplied images, and storyboard panels 03 and 06–09 are no longer drawn in the story. Checks pass.
+
+## Scroll length and snapping (20 December 2026)
+
+The owner found the story scrolled too fast: a fling skipped whole chapters, and one trackpad swipe passed several services. Approved: each chapter gets more scroll, and the page settles on a resting point.
+- Story time `u` (0–11.3) and every chapter's timing are unchanged. `stage.ts` maps scroll length to `u` piecewise-linearly per chapter (`SCROLL_KEYS`): Origin 1.8, Awakening 2.4, Foundation 2.6, Services 5.5 (about one screen per service, was 0.55), Work 2.4, Identity 2.0, Ecosystem 1.6 screen heights, 18.3 in all (was 11.3).
+- Snapping: 0.3 s after scrolling stops within three quarters of a screen of a resting point (the story's start and end, each chapter's `data-cx-rest` and each service's), the page eases (0.35–0.9 s) onto it. Farther away the page stays where the reader stopped, so it never pulls them back across a screen they just scrolled. Nearest, not directional, so a small nudge never jumps a chapter; it never acts while the reader is scrolling.
+- The chapter rail, in-page links, hash landing and focus jumps still use story time and are mapped to scroll.
