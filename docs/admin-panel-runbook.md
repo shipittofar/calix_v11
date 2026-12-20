@@ -211,6 +211,23 @@ Never delete the only copy of a backup while recovering; work from copies.
 
 ## 6. Deploying and rolling back
 
+**The short way: `deploy/update.sh`.** As the service user (`sudo -iu calix`, never root):
+
+```bash
+bash ~/calix-update.sh            # update to the latest main
+bash ~/calix-update.sh rollback   # back to the release that ran before the last update
+```
+
+It copies the release PM2 runs now into a new folder beside it (`releases/YYYY-MM-DD-HHMM`), pulls `main` there, runs `npm ci` and builds with `CALIX_ENV_FILE` (so `SETTINGS_DIR`, `SITE_URL` and `NOINDEX` match runtime), then restarts PM2 from the new folder on the same port. If the new release does not answer within a minute, it starts the previous one again. A failed install or build leaves the running site untouched. Each successful run refreshes `~/calix-update.sh` from the new release. Old release folders are kept; remove them by hand, keeping at least the previous one.
+
+First time only, to get the script without touching the running release:
+
+```bash
+cd /srv/calix/releases/<running release> && git fetch origin main && git show origin/main:deploy/update.sh > ~/calix-update.sh
+```
+
+The manual steps below are what the script does.
+
 1. Build on the server, or anywhere, with the release's dependencies: `npm ci && npm run build`.
    - Building **with `SETTINGS_DIR` set** bakes the saved settings into the prebuilt pages.
    - Built elsewhere (for example in CI), the first visitor to each page may see the default details once, and pages pick up the saved settings within 5 minutes. Pressing **Refresh public pages** after the deploy makes this immediate.
