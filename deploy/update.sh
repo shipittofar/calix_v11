@@ -124,7 +124,16 @@ say "Installing dependencies (npm ci)"
 (cd "$NEW" && npm ci --no-audit --no-fund)
 
 say "Building (the site keeps running meanwhile)"
-(cd "$NEW" && node --env-file="$ENV_FILE" node_modules/next/dist/bin/next build)
+# Node loads the env file, then runs next build as a child that inherits the variables. Running
+# `node --env-file=… next build` directly fails: Next passes the flag on to its build workers through
+# NODE_OPTIONS, where Node refuses it.
+build_with_env() {
+  node --env-file="$ENV_FILE" -e '
+    const { spawnSync } = require("node:child_process");
+    const r = spawnSync(process.execPath, ["node_modules/next/dist/bin/next", "build"], { stdio: "inherit" });
+    process.exit(r.status ?? 1);'
+}
+(cd "$NEW" && build_with_env)
 
 say "Switching PM2 to the new release"
 start_from "$NEW" "$PORT"
