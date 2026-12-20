@@ -1504,3 +1504,74 @@
     }
   }
 }
+
+@layer components {
+  /* ---------- New version banner ----------
+     components/layout/UpdateBanner.tsx. Shown after a deploy, while the page is open. Sits above the
+     header (50) and below the skip link (100) and the story loader (200). */
+  .update-banner-region {
+    position: fixed;
+    right: var(--margin);
+    bottom: 20px;
+    left: var(--margin);
+    z-index: 60;
+    display: flex;
+    justify-content: flex-end;
+    pointer-events: none;
+  }
+
+  .update-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+    max-width: 560px;
+    padding: 14px 16px 14px 20px;
+    border-top: 2px solid var(--color-gold);
+    pointer-events: auto;
+  }
+
+  .update-banner__text {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .update-banner__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .update-banner__later {
+    min-height: 44px;
+    padding-inline: 12px;
+    background: transparent;
+    border: 0;
+    color: var(--color-travertine);
+    font-family: var(--font-text);
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: underline;
+    text-underline-offset: 6px;
+    cursor: pointer;
+  }
+
+  .update-banner__later:hover {
+    color: var(--color-ivory);
+  }
+
+  @media (max-width: 767px) {
+    .update-banner-region {
+      right: 12px;
+      bottom: 12px;
+      left: 12px;
+    }
+
+    .update-banner {
+      width: 100%;
+      max-width: none;
+    }
+  }
+}
