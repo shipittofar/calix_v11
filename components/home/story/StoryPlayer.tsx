@@ -26,6 +26,9 @@ export function StoryPlayer() {
     let stop: (() => void) | null = null;
     let cancelled = false;
     const timers: number[] = [];
+    // Scripts run, so the pre-paint script's no-JavaScript fallback (lib/motion.ts) is not needed.
+    const w = window as Window & { __cxFallback?: number };
+    if (w.__cxFallback) { window.clearTimeout(w.__cxFallback); w.__cxFallback = undefined; }
 
     // Development only: ?motion=off previews the static chapters at any screen size.
     const forcedOff = process.env.NODE_ENV !== "production" && new URLSearchParams(location.search).get("motion") === "off";

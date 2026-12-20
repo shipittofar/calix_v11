@@ -20,10 +20,14 @@ export const CINEMA_MOTION_QUERY = "(min-height: 520px) and (prefers-reduced-mot
  * and the home page falls back to its static layout, so no scene stays hidden.
  * When it falls back it also sets `data-cinema-fallback`, and StoryPlayer then keeps the static
  * layout for this page view instead of switching layout under the reader.
+ * The timer is kept in `window.__cxFallback`: StoryPlayer clears it as soon as it runs (scripts
+ * evidently work), and it only acts while the home page is showing. Without both, a visit that
+ * opened on another page (or left the home page early) set the flag after 6 s, and every later
+ * client-side return to the home page showed the static chapters instead of the story.
  *
  * On the home page it starts the logo loading screen once per tab session: `data-loader="show"`,
  * recorded in sessionStorage at once (so even a reload during loading does not show it again),
  * and lifted after 3.2 s at the latest. StoryPlayer lifts it earlier, once the story is ready.
  * The state only moves forward (show → leaving → done), so the loader can never restart.
  */
-export const MOTION_BOOT_SCRIPT = `try{var d=document.documentElement;if(matchMedia(${JSON.stringify(SEQUENCE_MOTION_QUERY)}).matches)d.dataset.motion="on";if(matchMedia(${JSON.stringify(CINEMA_MOTION_QUERY)}).matches){d.dataset.cinema="on";if(location.pathname==="/"){try{if(!sessionStorage.getItem("cx-loaded")){sessionStorage.setItem("cx-loaded","1");d.dataset.loader="show";window.__cxLoaderAt=Date.now();setTimeout(function(){if(d.dataset.loader==="show"){d.dataset.loader="leaving";setTimeout(function(){d.dataset.loader="done"},900)}},3200)}}catch(e){}}setTimeout(function(){if(!d.dataset.cinemaReady){delete d.dataset.cinema;d.dataset.cinemaFallback="1";d.dataset.loader="done"}},6000)}}catch(e){}`;
+export const MOTION_BOOT_SCRIPT = `try{var d=document.documentElement;if(matchMedia(${JSON.stringify(SEQUENCE_MOTION_QUERY)}).matches)d.dataset.motion="on";if(matchMedia(${JSON.stringify(CINEMA_MOTION_QUERY)}).matches){d.dataset.cinema="on";if(location.pathname==="/"){try{if(!sessionStorage.getItem("cx-loaded")){sessionStorage.setItem("cx-loaded","1");d.dataset.loader="show";window.__cxLoaderAt=Date.now();setTimeout(function(){if(d.dataset.loader==="show"){d.dataset.loader="leaving";setTimeout(function(){d.dataset.loader="done"},900)}},3200)}}catch(e){}}window.__cxFallback=setTimeout(function(){if(location.pathname==="/"&&!d.dataset.cinemaReady){delete d.dataset.cinema;d.dataset.cinemaFallback="1";d.dataset.loader="done"}},6000)}}catch(e){}`;
