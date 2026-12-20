@@ -2,15 +2,15 @@
  * Conversion events (docs/conversion-audit.md §6). Event names supersede the
  * draft names in docs/conversion-strategy.md §7.1.
  *
- * No analytics provider is configured, so events are only dispatched in the page
- * as a "calix:analytics" DOM event (used by tests and, later, by the provider
- * adapter). Nothing is sent, stored or written to cookies. When a provider is
- * chosen, forward events in `sendToProvider` and load it only after any consent
- * the provider requires.
+ * Events are dispatched in the page as a "calix:analytics" DOM event (used by
+ * tests) and recorded by the site's own visit statistics (lib/visit-client.ts),
+ * attached to the page view they happened on. No third-party provider is used.
  *
  * Properties are a closed, non-personal set: never names, emails, companies or
  * free-text answers.
  */
+
+import { sendVisitEvent } from "./visit-client";
 
 export type AnalyticsEvent =
   | "primary_cta_clicked"
@@ -31,8 +31,10 @@ export type AnalyticsProps = {
 export type AnalyticsDetail = { event: AnalyticsEvent; props: AnalyticsProps & { path: string } };
 
 function sendToProvider(detail: AnalyticsDetail) {
-  // Intentionally empty until a provider and consent approach are decided.
-  void detail;
+  // First-party visit statistics (lib/visit-client.ts → /api/visit → admin "Visitor analytics").
+  const { path, ...props } = detail.props;
+  void path;
+  sendVisitEvent(detail.event, props);
 }
 
 export function track(event: AnalyticsEvent, props: AnalyticsProps = {}) {

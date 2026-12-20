@@ -8,6 +8,9 @@
 # the archive is complete. The archive is listed (verified) before it counts as a backup; on any
 # failure the partial file is removed and the script exits non-zero, so cron can report it.
 #
+# The visit database (analytics/) is left out: a live SQLite file can't be copied safely with tar.
+# Back it up with sqlite3's .backup command instead (runbook, "Visit statistics").
+#
 # The archive contains the encrypted Telegram token and the administrators' password hashes: store
 # it as carefully as the server itself. It does NOT contain SETTINGS_ENCRYPTION_KEY or
 # SESSION_SECRET; back those up separately (a restore needs the same key).
@@ -26,7 +29,7 @@ out="$dest/settings-$stamp.tar.gz"
 partial="$out.partial"
 trap 'rm -f -- "$partial"' EXIT
 
-tar -C "$src" --exclude='*.lock' --exclude='*.lock.reclaim-*' --exclude='.*.tmp' --exclude='.probe-*' --exclude='./instances' --exclude='./pre-restore-*' --exclude='./.restore-*' --exclude='./restore.json' -czf "$partial" .
+tar -C "$src" --exclude='*.lock' --exclude='*.lock.reclaim-*' --exclude='.*.tmp' --exclude='.probe-*' --exclude='./instances' --exclude='./analytics' --exclude='./pre-restore-*' --exclude='./.restore-*' --exclude='./restore.json' -czf "$partial" .
 if ! tar -tzf "$partial" >/dev/null 2>&1; then
   echo "backup: the archive did not verify; nothing was kept" >&2
   exit 1

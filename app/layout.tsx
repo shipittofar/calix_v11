@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { UpdateBanner } from "@/components/layout/UpdateBanner";
 import { AnalyticsListener } from "@/components/analytics/AnalyticsListener";
+import { VisitTracker } from "@/components/analytics/VisitTracker";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { site } from "@/content/site";
 import { services } from "@/content/services";
@@ -128,6 +129,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <SiteFooter />
         <UpdateBanner />
         <AnalyticsListener />
+        <VisitTracker />
       </body>
     </html>
   );

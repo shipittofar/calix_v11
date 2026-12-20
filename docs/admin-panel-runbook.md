@@ -330,3 +330,34 @@ Not verified yet. Each needs access to the production server:
 - [ ] The release's `.next/` is writable by the service user (§2).
 - [ ] System status: Processes using these settings **OK One.**
 - [ ] The installed dependency versions on the server match `package-lock.json` (`npm ci`), in particular `next` 16.4.1 and `sharp` 0.35.5.
+
+## 12. Visit statistics
+
+The admin's **Visitor analytics** pages show every page view on the public site, recorded by the site itself (no third-party service).
+
+**What is recorded.** For each page view: time, page path and title, previous page, IP address, a visitor ID (first-party cookie `calix_vid`, httpOnly, 400 days; a copy in localStorage if cookies are refused), engaged time (tab visible and used within the last two minutes) and furthest scroll. For each session (activity with gaps under 30 minutes): device type and model, browser and operating system with versions, screen and window size, language, the device's time zone, referring site (origin and path only, never the query string), campaign (`utm_*`) values and, if configured, country. Conversion events from `lib/analytics.ts` are attached to the page view they happened on. Query strings are never stored.
+
+**What is not recorded.** Admin pages; any browser while an administrator is signed in in it; a browser marked **Don't count this browser** on the analytics overview (cookie `calix_noa`). Bots and automated browsers are recorded but hidden unless **Include bots** is ticked.
+
+**Where.** `SETTINGS_DIR/analytics/visits.db` (SQLite, WAL mode, opened with Node's built-in `node:sqlite`; Node prints one "ExperimentalWarning: SQLite" line at start-up, which is expected). Without `SETTINGS_DIR` nothing is recorded and the admin says so. The site must run as a single process (§2).
+
+**Settings** (in `/etc/calix/calix.env`):
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `ANALYTICS_TIMEZONE` | `UTC` | IANA time zone for days, weeks, months and hours in the admin. Changing it affects new visits only. |
+| `ANALYTICS_RETENTION_DAYS` | `395` | Visits, including raw IP addresses, older than this are deleted automatically (checked every six hours). |
+| `ANALYTICS_COUNTRY_HEADER` | unset | A header carrying a two-letter country code, set by the proxy (for example `cf-ipcountry` behind Cloudflare, or `X-Country-Code` from Nginx's GeoIP2 module). Without it the country columns stay empty; the device time zone is shown instead. |
+
+**IP addresses are only accurate with `TRUSTED_PROXY_HEADER` set** (§3): without it, they come from `X-Forwarded-For`, which a visitor can fake. The IP addresses page warns while it is unset.
+
+**Backups.** `deploy/backup-settings.sh` skips `analytics/`. Copy the database safely while the site runs with:
+
+```bash
+sqlite3 /var/lib/calix/settings/analytics/visits.db ".backup '/var/backups/calix/visits-$(date -u +%Y%m%dT%H%M%SZ).db'"
+```
+
+To restore, stop the site, replace `visits.db` (and delete `visits.db-wal` and `visits.db-shm`), then start it.
+
+**Personal data.** IP addresses and the visitor cookie are personal data in the UK and EU. Before launch, the privacy notice must describe this recording, its purpose, lawful basis and retention (content gap #7), and CALIX must decide, with its adviser, whether consent is needed for the cookie in the markets it serves. Each visitor's and each address's page has **Delete permanently** for erasure requests; deletions and CSV exports are written to the audit log.
+

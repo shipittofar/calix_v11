@@ -50,8 +50,14 @@ export default function PrivacyPage() {
             </p>
           </li>
           <li className="py-4">
-            <p className="font-medium">Cookies and analytics</p>
-            <p className="type-small">This website does not currently set cookies or use analytics.</p>
+            <p className="font-medium">Visit statistics</p>
+            <p className="type-small">
+              This website records its own visit statistics, without any third-party service. For each page you view it
+              stores the time, the page, your IP address, how long the page was visible and in use, and how far you
+              scrolled, together with your device type, browser, operating system, screen size, language and time zone,
+              and the website that linked to this one. A cookie (calix_vid) recognises your browser when you return,
+              for up to 400 days. Visits are deleted automatically after 13 months.
+            </p>
           </li>
           <li className="py-4">
             <p className="font-medium">Fonts</p>
