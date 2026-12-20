@@ -12,7 +12,7 @@ import type { FooterStars as FooterStarsSettings } from "@/lib/settings/schema";
  * by the admin pages' Content-Security-Policy, where the footer is rendered but hidden.
  */
 
-// How many of the generated stars each density shows (the dust count must not exceed MAX_DUST there).
+// How many of the generated stars each density shows (at most BIG_MAX and MAX_DUST in scripts/footer-stars-css.mjs).
 const COUNTS = {
   low: { big: 3, dust: 35 },
   medium: { big: 5, dust: 70 },

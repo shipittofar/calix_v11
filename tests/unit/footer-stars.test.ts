@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BIG, MAX_DUST, footerStarsCss } from "../../scripts/footer-stars-css.mjs";
+import { BIG_MAX, MAX_DUST, footerStarsCss } from "../../scripts/footer-stars-css.mjs";
 
 const root = process.cwd();
 
@@ -16,7 +16,7 @@ test("every density shows only stars the stylesheet places, and the field uses n
   const counts = [...src.matchAll(/big: (\d+), dust: (\d+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
   assert.equal(counts.length, 3);
   for (const [big, dust] of counts) {
-    assert.ok(big <= BIG.length, `big ${big} > ${BIG.length}`);
+    assert.ok(big <= BIG_MAX, `big ${big} > ${BIG_MAX}`);
     assert.ok(dust <= MAX_DUST, `dust ${dust} > ${MAX_DUST}`);
   }
   // The admin pages' CSP blocks style attributes, and the footer is rendered there too.
