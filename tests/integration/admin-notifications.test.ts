@@ -19,8 +19,8 @@ const TOKEN = `555666777:${randomBytes(27).toString("base64url")}`;
 const SECRET_PART = TOKEN.split(":")[1];
 const CHAT = "-1005550001111";
 
-// Form order on /admin/notifications: 0 sign out, 1 contact form, 2 test email, 3 test Telegram, 4 channels.
-const FORM = { pause: 1, testEmail: 2, testTelegram: 3, channels: 4 } as const;
+// Form order on /admin/notifications: 0 sign out, 1 contact form, 2 test email, 3 test Telegram, 4 test WhatsApp, 5 channels.
+const FORM = { pause: 1, testEmail: 2, testTelegram: 3, testWhatsApp: 4, channels: 5 } as const;
 
 const seen: string[] = [];
 const smtp = new FakeSmtp();
