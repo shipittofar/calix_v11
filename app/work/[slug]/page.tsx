@@ -10,7 +10,7 @@ import { Breadcrumbs, CtaBand, FixtureBanner } from "@/components/ui/PageParts";
 import { ContentPlaceholder } from "@/components/ui/Pending";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { TrackView } from "@/components/analytics/TrackView";
-import { orgId, pageUrl, ref, serviceId } from "@/lib/schema";
+import { assetUrl, orgId, pageUrl, ref, serviceId, webPageId, webPageNode } from "@/lib/schema";
 
 export const dynamicParams = false;
 
@@ -29,6 +29,7 @@ export async function generateMetadata({ params }: PageProps<"/work/[slug]">): P
     path: `/work/${p.slug}`,
     noindex: Boolean(p.fixture),
     follow: !p.fixture,
+    images: p.visuals,
   });
 }
 
@@ -42,6 +43,8 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
   const p = projectBySlug((await params).slug);
   if (!p) notFound();
   const name = displayName(p);
+  const path = `/work/${p.slug}`;
+  const caseStudyId = `${pageUrl(path)}#casestudy`;
   const similarHref = `/contact?service=${p.services[0]}&ref=${p.slug}`;
 
   return (
@@ -200,18 +203,24 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
 
       {/* Emitted for fixtures too (noindex, never deployed) so the template can be tested. */}
         <JsonLd
-          data={{
-            "@context": "https://schema.org",
-            "@type": "CreativeWork",
-            "@id": `${pageUrl(`/work/${p.slug}`)}#casestudy`,
-            name,
-            description: p.summary,
-            url: pageUrl(`/work/${p.slug}`),
-            dateCreated: String(p.year),
-            creator: ref(orgId),
-            publisher: ref(orgId),
-            about: p.services.map((k) => ref(serviceId(`/services/${serviceByKey(k).slug}`))),
-          }}
+          data={[
+            webPageNode({ path, name, description: p.summary, mainEntity: ref(caseStudyId) }),
+            {
+              "@context": "https://schema.org",
+              "@type": "CreativeWork",
+              "@id": caseStudyId,
+              name,
+              description: p.summary,
+              url: pageUrl(path),
+              mainEntityOfPage: ref(webPageId(path)),
+              ...(p.visuals.length ? { image: p.visuals.map((v) => assetUrl(v.src)) } : {}),
+              inLanguage: "en",
+              dateCreated: String(p.year),
+              creator: ref(orgId),
+              publisher: ref(orgId),
+              about: p.services.map((k) => ref(serviceId(`/services/${serviceByKey(k).slug}`))),
+            },
+          ]}
         />
 
     </article>

@@ -818,6 +818,7 @@
 
   /* Wide tables scroll inside a focusable region on small screens. */
   .admin-scroll {
+    position: relative; /* keeps visually hidden text in the table from widening the page */
     overflow-x: auto;
   }
 
@@ -835,6 +836,307 @@
 
   .admin-table th {
     font-weight: 500;
+  }
+
+  /* ---------- Admin: article editor (app/admin/articles) ---------- */
+  .admin-main:has(.article-editor) {
+    max-width: none;
+  }
+
+  .editor-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 56px;
+    align-items: start;
+  }
+
+  @media (min-width: 1100px) {
+    .editor-grid {
+      grid-template-columns: minmax(0, 1fr) 340px;
+    }
+
+    .guide {
+      position: sticky;
+      top: 24px;
+      max-height: calc(100vh - 128px);
+      overflow-y: auto;
+    }
+  }
+
+  /* A quiet text button. */
+  .tool {
+    min-width: 24px;
+    min-height: 32px;
+    padding: 4px 0;
+    font-size: 15px;
+    text-decoration-line: underline;
+    text-underline-offset: 4px;
+    text-decoration-color: var(--color-travertine);
+    cursor: pointer;
+  }
+
+  .tool:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .tool:disabled {
+    color: var(--color-olive);
+    text-decoration-line: none;
+    cursor: default;
+  }
+
+  textarea.input--grow {
+    min-height: 48px;
+    overflow: hidden;
+    resize: none;
+    line-height: 1.6;
+  }
+
+  .input--h2,
+  .input--h3 {
+    font-family: var(--font-display);
+    line-height: 1.25;
+  }
+
+  .input--h2 {
+    font-size: 30px;
+  }
+
+  .input--h3 {
+    font-size: 25px;
+  }
+
+  .blocks {
+    display: grid;
+    gap: 28px;
+  }
+
+  .block-edit {
+    border-top: 1px solid var(--color-travertine);
+    padding-top: 8px;
+  }
+
+  .block-edit__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 20px;
+    min-height: 40px;
+  }
+
+  .block-edit__kind {
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  select.block-edit__kind {
+    min-height: 32px;
+    cursor: pointer;
+  }
+
+  .block-edit__tools,
+  .rich__bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 20px;
+  }
+
+  .rich .input,
+  .block-edit > .input {
+    margin-top: 4px;
+  }
+
+  .link-panel {
+    display: grid;
+    gap: 16px;
+    margin-top: 12px;
+    border: 1px solid var(--color-travertine);
+    padding: 20px 24px;
+  }
+
+  .add-blocks {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 20px;
+    border-block: 1px solid var(--color-travertine);
+    padding-block: 8px;
+  }
+
+  .image-field__img {
+    width: auto;
+    max-width: 100%;
+    max-height: 320px;
+    object-fit: contain;
+  }
+
+  .image-field__file {
+    padding-block: 9px;
+    font-size: 15px;
+  }
+
+  .table-edit {
+    min-width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table-edit :is(th, td) {
+    min-width: 150px;
+    padding: 0 8px 0 0;
+  }
+
+  .table-edit :is(th, td):last-child {
+    min-width: 0;
+  }
+
+  .table-edit th .input {
+    font-weight: 500;
+  }
+
+  .more {
+    border-block: 1px solid var(--color-travertine);
+    padding-block: 16px;
+  }
+
+  .more + .more {
+    margin-top: -49px;
+  }
+
+  .more summary {
+    min-height: 32px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .versions li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 24px;
+    border-bottom: 1px solid var(--color-travertine);
+    padding-block: 8px;
+  }
+
+  .guide {
+    display: grid;
+    gap: 28px;
+    border-top: 1px solid var(--color-espresso);
+    padding: 20px 8px 8px 0;
+  }
+
+  .guide__title {
+    font-family: var(--font-text);
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+
+  .guide__list {
+    margin-top: 8px;
+  }
+
+  .guide__list li {
+    border-left: 1px solid var(--color-travertine);
+    padding: 6px 0 6px 12px;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  /* The level is also said by the heading above each list. */
+  .guide__list li[data-level="must"] {
+    border-left: 4px solid var(--color-espresso);
+  }
+
+  .guide__list li[data-level="should"] {
+    border-left: 4px solid var(--color-gold);
+  }
+
+  .serp {
+    margin-top: 8px;
+    border: 1px solid var(--color-travertine);
+    padding: 16px;
+    overflow-wrap: anywhere;
+  }
+
+  .serp__url,
+  .serp__text,
+  .serp__noimg {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--color-olive);
+  }
+
+  .serp__title {
+    margin-block: 4px;
+    font-size: 18px;
+    line-height: 1.35;
+  }
+
+  .serp__img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1200 / 630;
+    object-fit: cover;
+    margin-bottom: 12px;
+  }
+
+  .editor-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+    border-top: 1px solid var(--color-espresso);
+    background: var(--color-ivory);
+    padding: 12px 16px;
+  }
+
+  .editor-bar__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  /* Fields reached with the keyboard or the guide must not end up behind the bar. */
+  html:has(.article-editor) {
+    scroll-padding-bottom: 96px;
+  }
+
+  .article-preview {
+    border: 1px solid var(--color-travertine);
+    padding-inline: 24px;
+  }
+
+  .article-preview .container-calix {
+    max-width: none;
+    padding-inline: 0;
+  }
+
+  .article-preview h1 {
+    font-size: clamp(34px, 28px + 1.6vw, 52px);
+  }
+
+  .article-list th[scope="row"] {
+    min-width: 220px;
+  }
+
+  .ask {
+    margin: auto;
+    width: min(560px, calc(100vw - 32px));
+    border: 1px solid var(--color-espresso);
+    background: var(--color-ivory);
+    color: var(--color-espresso);
+    padding: 32px;
+  }
+
+  /* No veil over the page: the palette has no tints (docs/design-system.md §1). */
+  .ask::backdrop {
+    background: transparent;
   }
 
   /* ---------- Admin: visitor analytics ---------- */
@@ -2096,5 +2398,116 @@
       animation: none;
       opacity: calc((var(--lo) + var(--hi)) / 2);
     }
+  }
+}
+
+@layer components {
+  /* ---------- Article body ----------
+     The blocks of content/insights.ts (components/insights/ArticleBody.tsx): one reading column,
+     hairlines and palette colours only. */
+  .article-body > * + * {
+    margin-top: 24px;
+  }
+
+  .article-body > h2 {
+    margin-top: 64px;
+    font-size: clamp(30px, 27.6px + 0.62vw, 40px);
+  }
+
+  .article-body > h3 {
+    margin-top: 40px;
+    font-size: 26px;
+  }
+
+  .article-body > :is(h2, h3) + * {
+    margin-top: 16px;
+  }
+
+  .article-body > :is(p, ul, ol) {
+    max-width: 38rem;
+  }
+
+  .article-body a {
+    text-decoration-line: underline;
+  }
+
+  /* The heaviest weight that is loaded (app/layout.tsx); bolder would be drawn by the browser. */
+  :is(.article-body, .ask) strong {
+    font-weight: 500;
+  }
+
+  .article-body :is(ul, ol) {
+    padding-left: 24px;
+    list-style: disc;
+  }
+
+  .article-body ol {
+    list-style: decimal;
+  }
+
+  .article-body li + li {
+    margin-top: 10px;
+  }
+
+  .article-body li::marker {
+    color: var(--color-olive);
+  }
+
+  .article-body > figure {
+    margin-block: 48px;
+  }
+
+  .article-body > figure:first-child {
+    margin-top: 0;
+  }
+
+  .article-body img {
+    width: 100%;
+    height: auto;
+  }
+
+  .article-body blockquote {
+    border-top: 1px solid var(--color-gold);
+    padding-top: 24px;
+    font-family: var(--font-display);
+    font-size: clamp(26px, 23.2px + 0.76vw, 34px);
+    line-height: 1.25;
+  }
+
+  .article-body figcaption,
+  .article-table caption {
+    margin-top: 12px;
+    color: var(--text-secondary);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .article-table {
+    overflow-x: auto;
+  }
+
+  .article-table table {
+    width: 100%;
+    min-width: 32rem;
+    border-collapse: collapse;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .article-table caption {
+    margin: 0 0 12px;
+    text-align: left;
+  }
+
+  .article-table :is(th, td) {
+    border-bottom: 1px solid var(--rule-subtle);
+    padding: 12px 16px 12px 0;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .article-table th {
+    border-bottom-color: var(--rule-strong);
+    font-weight: 500;
   }
 }

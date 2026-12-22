@@ -21,7 +21,7 @@ npm run admin:user -- list   # administrator accounts (add | reset | disable | e
 
 ## Admin panel
 
-`/admin` lets CALIX change the public business details, the footer and social links, where enquiries are delivered (email, Telegram, WhatsApp via the Meta Cloud API) and pause the contact form, without a rebuild. Settings are JSON files in `SETTINGS_DIR`; there is no database or CMS. Accounts are created on the server with `npm run admin:user`, and sign-in needs a password and an authenticator app. Operating it (Nginx, PM2, storage, backups, restore, rollback, Telegram go-live) is described in `docs/admin-panel-runbook.md`. The admin is switched off until `SETTINGS_DIR`, `SESSION_SECRET` and `SETTINGS_ENCRYPTION_KEY` are set; the public site works without them, using the details in `content/site.ts`.
+`/admin` lets CALIX change the public business details, the footer and social links, where enquiries are delivered (email, Telegram, WhatsApp via the Meta Cloud API), pause the contact form, and write and publish articles, without a rebuild. Settings and articles are JSON files in `SETTINGS_DIR`; there is no database. Accounts are created on the server with `npm run admin:user`, and sign-in needs a password and an authenticator app. Operating it (Nginx, PM2, storage, backups, restore, rollback, Telegram go-live) is described in `docs/admin-panel-runbook.md`. The admin is switched off until `SETTINGS_DIR`, `SESSION_SECRET` and `SETTINGS_ENCRYPTION_KEY` are set; the public site works without them, using the details in `content/site.ts`.
 
 ## Environment
 

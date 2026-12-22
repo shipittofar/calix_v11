@@ -5,14 +5,13 @@ import { services } from "@/content/services";
 import { servicePages } from "@/content/service-pages";
 import { CtaBand, PageHeader, SectionTitle } from "@/components/ui/PageParts";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { siteUrl } from "@/lib/site-url";
+import { orgId, pageUrl, ref, webPageNode } from "@/lib/schema";
 
-export const metadata: Metadata = pageMetadata({
-  title: "Services: brand, web, marketing, SEO and conversion",
-  description:
-    "Brand strategy and identity, website design and development, digital marketing, SEO and GEO, and growth and conversion. Alone or planned together.",
-  path: "/services",
-});
+const title = "Services: brand, web, marketing, SEO and conversion";
+const description =
+  "Brand strategy and identity, website design and development, digital marketing, SEO and GEO, and growth and conversion. Alone or planned together.";
+
+export const metadata: Metadata = pageMetadata({ title, description, path: "/services" });
 
 const situations = [
   {
@@ -96,16 +95,22 @@ export default function ServicesPage() {
       <CtaBand />
 
       <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "ItemList",
-          itemListElement: services.map((s, i) => ({
-            "@type": "ListItem",
-            position: i + 1,
-            url: `${siteUrl}/services/${s.slug}`,
-            name: s.name,
-          })),
-        }}
+        data={webPageNode({
+          type: "CollectionPage",
+          path: "/services",
+          name: title,
+          description,
+          about: ref(orgId),
+          mainEntity: {
+            "@type": "ItemList",
+            itemListElement: services.map((s, i) => ({
+              "@type": "ListItem",
+              position: i + 1,
+              url: pageUrl(`/services/${s.slug}`),
+              name: s.name,
+            })),
+          },
+        })}
       />
     </>
   );

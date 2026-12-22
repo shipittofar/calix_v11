@@ -14,6 +14,7 @@ export async function refreshPublicPages(): Promise<RefreshState> {
   const s = await sessionForAction();
   if (!s) return { error: "Your session has ended. Sign in again." };
   revalidatePath("/", "layout");
+  revalidatePath("/sitemap.xml");
   await audit({ adminId: s.admin.id, action: "pages.refresh", outcome: "success", ip: s.ip });
   return { ok: "Done. Every public page shows the current settings on its next visit." };
 }

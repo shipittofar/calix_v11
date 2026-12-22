@@ -50,7 +50,7 @@ Replace the current home-page story (storyboard plates in a sticky frame, `compo
 
 ## Content rules kept
 
-No invented clients, projects, results or testimonials. Work forms show approved projects only, otherwise "awaiting an approved project". The "MINERAL" panels carry "Illustration, not client work". The logo is the real file, with no effects, inside its clear space. awakening-veins files are never written.
+No invented clients, projects, results or testimonials. Work forms show approved projects only. Until there are any, visitors see no project labels; development and internal previews still mark the empty places "awaiting an approved project". The "MINERAL" panels carry "Illustration, not client work". The logo is the real file, with no effects, inside its clear space. awakening-veins files are never written.
 
 ## Phases
 

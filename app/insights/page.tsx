@@ -1,25 +1,25 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
-import { articles, insightsGateMet } from "@/content/insights";
+import { insightsGateMet } from "@/content/insights";
+import { getArticles } from "@/lib/articles/public";
+import { formatDate } from "@/components/insights/ArticleView";
 import { serviceByKey } from "@/content/services";
 import { CtaBand, PageHeader } from "@/components/ui/PageParts";
 import { ContentPlaceholder } from "@/components/ui/Pending";
 
 // Gate G3: until three real articles exist, the archive is not indexed.
-export const metadata: Metadata = pageMetadata({
-  title: "Insights",
-  description: "Practical thinking on brand, websites, search and growth from the people at CALIX who do the work.",
-  path: "/insights",
-  noindex: !insightsGateMet,
-});
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({
+    title: "Insights",
+    description: "Practical thinking on brand, websites, search and growth from the people at CALIX who do the work.",
+    path: "/insights",
+    noindex: !insightsGateMet(await getArticles()),
+  });
+}
 
-const formatDate = (iso: string) =>
-  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
-    new Date(`${iso}T00:00:00Z`),
-  );
-
-export default function InsightsPage() {
+export default async function InsightsPage() {
+  const articles = await getArticles();
   return (
     <>
       <PageHeader

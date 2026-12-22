@@ -322,7 +322,8 @@ export async function longHeldLocks(olderThanMs = 60_000): Promise<{ file: strin
   return out;
 }
 
-async function atomicWrite(dir: string, path: string, data: string) {
+/** Replaces `path` (inside `dir`) in one step, keeping the previous file as `.bak`. Also used by lib/articles. */
+export async function atomicWrite(dir: string, path: string, data: string | Buffer) {
   const tmp = join(dir, `.${randomBytes(6).toString("hex")}.tmp`);
   const fh = await open(tmp, "wx", 0o600);
   try {

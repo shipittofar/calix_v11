@@ -18,7 +18,7 @@ function walk(dir: string): string[] {
 const serverFiles = ["app", "lib", "components"]
   .flatMap((d) => walk(join(root, d)))
   .filter((f) => /^\s*["']use server["']/.test(readFileSync(f, "utf8")))
-  .map((f) => relative(root, f));
+  .map((f) => relative(root, f).replaceAll("\\", "/"));
 
 /** Exported runtime values (types are erased and are not endpoints). */
 function exportedFunctions(source: string): Map<string, string> {
@@ -39,7 +39,7 @@ const PUBLIC: Record<string, string[]> = {
 };
 
 test("the set of server-action files is known", () => {
-  assert.deepEqual(serverFiles.sort(), ["app/admin/actions.ts", "app/admin/login/actions.ts", "app/admin/notifications/actions.ts", "app/admin/security/actions.ts", "app/admin/status/actions.ts", "app/contact/actions.ts"].sort());
+  assert.deepEqual(serverFiles.sort(), ["app/admin/actions.ts", "app/admin/analytics/actions.ts", "app/admin/articles/actions.ts", "app/admin/login/actions.ts", "app/admin/notifications/actions.ts", "app/admin/security/actions.ts", "app/admin/status/actions.ts", "app/contact/actions.ts"].sort());
 });
 
 test("server-action files export only async functions", () => {

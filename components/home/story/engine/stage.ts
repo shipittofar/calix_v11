@@ -2,7 +2,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { clamp, ei, eo, rng, seg } from "./math";
 import { glow, setLite } from "./light";
-import { createWorld, optimized, resetCtx, sizeWorld, type World } from "./world";
+import { createWorld, optimized, resetCtx, sizeWorld, STACK_QUERY, type World } from "./world";
 import { drawOrigin, layoutOrigin } from "./origin";
 import { drawAwakening, drawWhiteout, layoutAwakening } from "./awakening";
 import { drawFoundation, drawGround, groundPoints, layoutFoundation, nodes } from "./foundation";
@@ -143,9 +143,14 @@ export function startStory(root: HTMLElement): () => void {
       glow(w.cx, p.x * w.W + Math.sin(p.ph + u * 0.9) * 14 * p.z, y, p.s * p.z * 3, 0.22 * p.z * k);
     }
   }
-  const grain = stage.querySelector<HTMLElement>("[data-cx-grain]");
-  if (grain) {
-    const g = document.createElement("canvas");
+  // Film grain over the whole stage: a 160 px noise tile, repeated. It is painted on a canvas, not set
+  // as a CSS background image: a full-screen background image that arrives with the engine counts as
+  // the page's largest content, so this texture (7 % opacity) set the home page's LCP.
+  const grain = stage.querySelector<HTMLCanvasElement>("[data-cx-grain]");
+  const grainCx = grain?.getContext("2d") ?? null;
+  const grainTile = grainCx ? document.createElement("canvas") : null;
+  if (grainTile) {
+    const g = grainTile;
     g.width = g.height = 160;
     const c = g.getContext("2d")!, d = c.createImageData(160, 160), r = rng(21);
     for (let i = 0; i < d.data.length; i += 4) {
@@ -154,7 +159,13 @@ export function startStory(root: HTMLElement): () => void {
       d.data[i + 3] = 255;
     }
     c.putImageData(d, 0, 0);
-    grain.style.backgroundImage = `url(${g.toDataURL()})`;
+  }
+  function paintGrain(width: number, height: number) {
+    if (!grain || !grainCx || !grainTile) return;
+    grain.width = Math.ceil(width);
+    grain.height = Math.ceil(height);
+    grainCx.fillStyle = grainCx.createPattern(grainTile, "repeat")!;
+    grainCx.fillRect(0, 0, grain.width, grain.height);
   }
 
   /* ---------------------------------------------------------------- frame */
@@ -243,19 +254,20 @@ export function startStory(root: HTMLElement): () => void {
     load("p10", optimized("/cinema/scene-10.webp", pickWidth(need(w.W), 1080)));
   }
 
+  // ScrollTrigger refreshes several times while the page settles (load, fonts, the first frame), and
+  // each refresh calls resize(). The layouts below depend only on what is in this key, so an
+  // unchanged one is not computed again.
+  let layoutKey = "";
   function resize() {
     // The track is the stage plus the story's scroll length, so the sticky stage stays in view for
     // exactly S_TOTAL stage heights of scrolling.
     track!.style.height = `${(1 + S_TOTAL) * stage!.offsetHeight}px`;
     const rect = stage!.getBoundingClientRect();
-    sizeWorld(w, rect.width, rect.height);
-    layoutOrigin(w);
-    layoutAwakening(w);
     const frac = (sel: string, edge: "top" | "bottom", fallback: number) => {
       const el = stage!.querySelector<HTMLElement>(sel);
       return el && rect.height ? (el.getBoundingClientRect()[edge] - rect.top) / rect.height : fallback;
     };
-    w.bands = {
+    const bands = {
       heroBottom: frac(".cx-ch1 .cx-copy", "bottom", 0.6),
       awakeningTop: frac(".cx-ch2 .cx-copy", "top", 0.45),
       ecosystemTop: frac(".cx-ch7 .cx-copy", "top", 0.5),
@@ -264,6 +276,15 @@ export function startStory(root: HTMLElement): () => void {
       const rr = railEl.getBoundingClientRect();
       railBox = { top: rr.top - rect.top, bottom: rr.bottom - rect.top };
     }
+    dirty = true;
+    const key = [rect.width, rect.height, window.devicePixelRatio, w.dprCap, window.matchMedia(STACK_QUERY).matches, ...Object.values(bands).map((b) => b.toFixed(3))].join();
+    if (key === layoutKey) return;
+    layoutKey = key;
+    w.bands = bands;
+    sizeWorld(w, rect.width, rect.height);
+    paintGrain(rect.width, rect.height);
+    layoutOrigin(w);
+    layoutAwakening(w);
     layoutFoundation(w);
     layoutServices(w);
     layoutWork(w);
@@ -290,7 +311,6 @@ export function startStory(root: HTMLElement): () => void {
       });
     else steps.forEach((el) => { el.style.left = ""; el.style.top = ""; });
     loadImages();
-    dirty = true;
   }
 
   /* ---------------------------------------------------------------- scroll engine */
@@ -453,6 +473,5 @@ export function startStory(root: HTMLElement): () => void {
     cards.forEach((c) => c.el.removeAttribute("style"));
     [...ptEls, ...slots, illus, logo].forEach((el) => el?.removeAttribute("style"));
     ptEls.forEach((el) => el.classList.remove("is-on"));
-    if (grain) grain.removeAttribute("style");
   };
 }

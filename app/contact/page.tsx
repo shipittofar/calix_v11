@@ -3,20 +3,18 @@ import { pageMetadata } from "@/lib/seo";
 import { connection } from "next/server";
 import { EnquiryForm } from "@/components/form/EnquiryForm";
 import { Fact } from "@/components/ui/Pending";
-import { site } from "@/content/site";
 import { serviceOptions } from "@/content/services";
 import { HONEYPOT_FIELD, TOKEN_FIELD, createFormToken } from "@/lib/enquiry/spam";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { siteUrl } from "@/lib/site-url";
+import { orgId, ref as schemaRef, webPageNode } from "@/lib/schema";
 import { getPublicSettings } from "@/lib/settings/public";
 import { ContactLines } from "@/components/ui/ContactDetails";
 
-export const metadata: Metadata = pageMetadata({
-  title: "Start a Project",
-  description:
-    "Tell CALIX about your brand, website, marketing, SEO or conversion project. A short brief takes about two minutes.",
-  path: "/contact",
-});
+const title = "Start a Project";
+const description =
+  "Tell CALIX about your brand, website, marketing, SEO or conversion project. A short brief takes about two minutes.";
+
+export const metadata: Metadata = pageMetadata({ title, description, path: "/contact" });
 
 
 const validServices = new Set<string>(serviceOptions.map((o) => o.value));
@@ -79,13 +77,7 @@ export default async function ContactPage({ searchParams }: PageProps<"/contact"
         />
       </div>
       <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "ContactPage",
-          name: "Start a Project",
-          url: `${siteUrl}/contact`,
-          about: { "@type": "Organization", name: site.name, url: siteUrl },
-        }}
+        data={webPageNode({ type: "ContactPage", path: "/contact", name: title, description, about: schemaRef(orgId) })}
       />
     </div>
   );

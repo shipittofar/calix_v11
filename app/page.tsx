@@ -3,14 +3,14 @@ import { pageMetadata } from "@/lib/seo";
 import { StorySlot } from "@/components/home/story/StorySlot";
 import { Chapters } from "@/components/home/cinema/Chapters";
 import { FinalCta } from "@/components/home/HomeSections";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { orgId, ref, webPageNode } from "@/lib/schema";
 
-export const metadata: Metadata = pageMetadata({
-  title: "CALIX — Brand identity, web design and growth studio",
-  absoluteTitle: true,
-  description:
-    "CALIX connects brand strategy and identity, website design and development, digital marketing, SEO and GEO, and conversion optimisation for growing brands.",
-  path: "/",
-});
+const title = "CALIX — Brand identity, web design and growth studio";
+const description =
+  "CALIX connects brand strategy and identity, website design and development, digital marketing, SEO and GEO, and conversion optimisation for growing brands.";
+
+export const metadata: Metadata = pageMetadata({ title, absoluteTitle: true, description, path: "/" });
 
 /**
  * The home page as the seven-chapter scroll story (docs/scroll-story-build-plan.md):
@@ -24,6 +24,7 @@ export default function HomePage() {
       <StorySlot />
       <Chapters />
       <FinalCta />
+      <JsonLd data={webPageNode({ path: "/", name: title, description, about: ref(orgId) })} />
     </>
   );
 }

@@ -1,7 +1,7 @@
 # CALIX website — operations runbook (admin panel)
 
 **For:** whoever runs the server. **Applies to:** the website with the admin panel (runtime settings, email and Telegram delivery).
-**Last updated:** 2026-10-24.
+**Last updated:** 2026-12-22 (articles, §13).
 
 Production deployment and changes to production configuration need explicit authorisation (`docs/calix-master-brief.md`). Nothing in this runbook has been applied to the real server. §11 lists what must be checked there.
 
@@ -28,6 +28,8 @@ visitor ──HTTPS──▶ Nginx (TLS, sets X-Real-IP) ──HTTP──▶ Nex
 | `admins.json` | Administrator emails, password hashes, **encrypted** authenticator secrets, recovery-code hashes | Secret |
 | `audit.log` (+ `.1`–`.5`) | Security history: what signed-in administrators and the CLI changed, sign-ins and sign-outs. IP addresses are keyed hashes; no values or secrets. Anonymous requests never write here | Internal |
 | `audit-access.log` (+ `.1`–`.3`) | Unauthenticated events (failed sign-in steps, refused anonymous requests), throttled (§7) | Internal |
+| `articles/` | One JSON file per article: draft, published version, last 10 versions (§13). `articles/deleted/` holds deleted ones | Drafts: internal |
+| `media/` | Images uploaded for articles, stored again as WebP (§13) | Public once their article is published |
 | `instances/` | One heartbeat file per running process (§2). Not backed up | Internal |
 | `*.bak` | The previous version of each file | As above |
 
@@ -61,6 +63,15 @@ It **can't** see a process started with a different `SETTINGS_DIR`, or on a mach
 1. Copy `deploy/nginx/calix-proxy.conf` to `/etc/nginx/snippets/calix-proxy.conf`.
 2. Adapt `deploy/nginx/calix.conf.example` as the site file (names, certificate paths).
 3. `nginx -t`, then `systemctl reload nginx`.
+4. Check the address and HTTP/2 from any computer:
+
+```sh
+curl -sI https://calixeden.com/ | head -3        # 301, Location: https://www.calixeden.com/
+curl -sI http://www.calixeden.com/ | head -3     # 301, the same Location
+curl -sI --http2 https://www.calixeden.com/ | head -1   # HTTP/2 200
+```
+
+The bare domain must redirect, not answer with the site itself, or search engines see two copies of every page. The example turns HTTP/2 on with `listen 443 ssl http2;`, which works on the server's Nginx 1.24. The separate `http2 on;` line needs Nginx 1.25.1 or later; on 1.24 it makes `nginx -t` fail.
 
 What the snippet guarantees, and why:
 
@@ -70,7 +81,7 @@ What the snippet guarantees, and why:
 | `Host $http_host` and `X-Forwarded-Host $http_host` | Server Actions (the contact form, every admin form) refuse requests whose Origin doesn't match the host |
 | `proxy_cache off` | Saved settings must show at once, and admin pages are private. Don't add caching for HTML here or in a CDN |
 | `proxy_read_timeout 60s` | An enquiry answers within about 16 s, even when a channel times out |
-| `client_max_body_size 1m` | Matches the Server Action body limit |
+| `client_max_body_size 1m` | Matches the Server Action body limit. Article images fit too: the editor makes larger photos smaller in the browser before sending them, so this doesn't need raising |
 
 **If a CDN or another proxy sits in front of Nginx,** `$remote_addr` is the CDN's address, and every visitor would share one rate limit. Configure Nginx's `real_ip` module for that provider's published address ranges (`set_real_ip_from …; real_ip_header …;`) before relying on `X-Real-IP`, and make sure the CDN doesn't cache HTML.
 
@@ -136,6 +147,8 @@ The command prompts for the password twice. The authenticator app is set up at t
 - writes mode-600 archives and keeps the newest 30;
 - checks each archive can be read before keeping it.
 
+Articles and their images are included, so archives grow with every image: 30 archives hold 30 copies of each. Check the free space now and then (`du -sh /var/backups/calix`) and lower the number kept if needed.
+
 If anything fails, it removes the incomplete file and exits non-zero, so cron reports the failure. Heartbeats (`instances/`) are not included. For example, cron for the service user:
 
 ```
@@ -171,6 +184,7 @@ What the command does:
 
   If any check fails, nothing is changed and the archive is never modified.
 - It **copies the current files** to a new `pre-restore-<time>/` folder inside `SETTINGS_DIR` and flushes them to disk before changing anything. These copies are never deleted and not included in later backups.
+- **Articles in the backup replace the live ones**, in the state they had then: an article that was unpublished or deleted since is published again if it was published in the backup. Articles written after the backup stay as they are, and images are only added. Deleted articles in the archive (`articles/deleted/`) are not brought back.
 - It **never overwrites the activity logs**. The archive's logs are kept in `pre-restore-<time>/archive-audit/` for reference.
 - **Administrators are kept from the live server** by default. If the live `admins.json` is missing or unreadable, or you pass `--restore-admins`, the accounts come from the backup and **every one is disabled**. Re-enable each account you trust with `admin-user enable <email>`, after checking it should still have access. An account disabled after the backup stays disabled.
 - It **records the restore in `restore.json` before changing any live file**, as "in progress", and as "complete" only after every file is replaced (each record written atomically and flushed to disk). From the first record on, the admin is unavailable, refusing every session and sign-in. An unfinished restore keeps it unavailable whatever `SESSION_SECRET` is; a complete one until `SESSION_SECRET` has been changed. Every admin cookie is signed with `SESSION_SECRET`, so the new value makes all cookies issued before the restore invalid (verified by the integration test). The new secret also changes how IP addresses are hashed in the activity logs: entries before and after can't be compared by address.
@@ -237,6 +251,7 @@ The manual steps below are what the script does.
 **Rollback** means switching back to the previous release directory, then `pm2 restart calix` and **Refresh public pages**.
 - Settings files are format version 1 and stay where they are.
 - **Footer stars** (General settings → Footer, added 2026-12-20) are saved in `settings.json` as `footer.stars` only when they differ from the defaults (on, medium, slow, antique gold). A release from before that date refuses a file that has the entry, and falls back to `settings.json.bak` or the defaults. Before rolling back past it, set the stars back to the defaults and save, so the entry is removed.
+- **Articles** (added 2026-12-22): a release from before the article editor ignores `articles/` and `media/`. Published articles then answer "page not found" until you go forward again; nothing is lost. Its restore command leaves the articles in a backup out.
 - Rolling back to a release from before the admin panel ignores `SETTINGS_DIR`: the site then shows the details from `content/site.ts`, and email goes to `ENQUIRY_TO` only.
 - Don't roll back below `next` 16.4.1, `zod` 4.6.6 or `nodemailer` 10.1.4. Older versions have published security advisories.
 
@@ -250,7 +265,7 @@ The manual steps below are what the script does.
 ## 7. The admin status page
 
 **Admin → System status** (signed-in administrators only) checks:
-- storage and permissions, each settings file and its backup, and the activity log;
+- storage and permissions, each settings file and its backup, the article files, and the activity log;
 - whether the secrets are set (values never shown);
 - the contact form, each delivery channel and the Telegram gate;
 - the visitor address header;
@@ -320,6 +335,7 @@ Not verified yet. Each needs access to the production server:
 - [ ] PM2 runs exactly one `calix` process in fork mode (`pm2 jlist`; System status: Process manager **OK**).
 - [ ] Next.js listens on 127.0.0.1 only (`ss -ltnp | grep 3000`).
 - [ ] Nginx uses the snippet (`nginx -T | grep -n 'X-Real-IP'`), `TRUSTED_PROXY_HEADER=x-real-ip` is set, and System status shows your real address. With a CDN in front: `real_ip` configured (§3).
+- [ ] `https://calixeden.com` redirects to `https://www.calixeden.com`, and the site answers over HTTP/2 (§3, step 4). On 2026-12-22 the live server did neither.
 - [ ] No HTML caching in Nginx or a CDN: save a setting and see it on the next page load.
 - [ ] `SETTINGS_DIR` is on persistent disk (`df -h /var/lib/calix/settings`), mode 700, files 600, owned by the service user.
 - [ ] Backups run, are copied off the server, and a restore has been rehearsed with `admin-user restore`, including the `SESSION_SECRET` change. `SETTINGS_ENCRYPTION_KEY` (and every earlier key still needed) and `SESSION_SECRET` are backed up separately from the archives.
@@ -361,3 +377,24 @@ To restore, stop the site, replace `visits.db` (and delete `visits.db-wal` and `
 
 **Personal data.** IP addresses and the visitor cookie are personal data in the UK and EU. Before launch, the privacy notice must describe this recording, its purpose, lawful basis and retention (content gap #7), and CALIX must decide, with its adviser, whether consent is needed for the cookie in the markets it serves. Each visitor's and each address's page has **Delete permanently** for erasure requests; deletions and CSV exports are written to the audit log.
 
+## 13. Articles
+
+**Admin → Articles** is where articles for `/insights` are written, checked, published and taken offline. Publishing shows on the website at once, without a build or a deploy.
+
+**Writing.** **New article** opens the editor. It saves the draft by itself a few seconds after each change; drafts are visible to administrators only. Text can be pasted from Word or Google Docs (headings, lists, links and tables are kept). **Preview** shows the article as visitors will see it.
+
+**The guide** beside the editor checks the article while it is written: title and description length, how it may look in search results, heading order, internal links, image descriptions and missing details. "Fix before publishing" items block publishing, on the server too. Suggestions don't. The guide helps make a page clear and complete; it can't promise a position in search results.
+
+**Publishing.**
+- The first publication date never changes. Publishing changes sets "Updated" to today, unless **Small correction** is ticked.
+- If the web address changes, the old one redirects to the new one (308).
+- The last 10 published versions are kept. **Put back into the draft** changes only the draft; publish to put it on the website.
+- **Take off the website** makes the page answer 404 and keeps the draft. Only then can an article be deleted. **Delete** moves the file to `articles/deleted/`; to bring it back, stop the site, move the file back to `articles/` and start the site.
+- The Insights list and the sitemap are offered to search engines from the third published article on (`INSIGHTS_GATE` in `content/insights.ts`). Each article can be indexed as soon as it is published.
+- If two people edit the same article, the second save is refused and that person's text is kept in their browser.
+
+**Images.** JPEG, PNG, WebP or AVIF. Every upload is decoded and stored again as WebP, at most 2400 px on its longer side, which also removes camera data such as the location. SVG and anything that isn't really an image is refused. The server accepts at most 1 MB per file and 60 uploads per 10 minutes; the browser makes larger photos smaller first. An image is private until a published article uses it. Images that no draft, published or earlier version uses are removed once they are 7 days old, the next time an article is published.
+
+**Checks.** System status → **Articles** shows how many are published, and names any file that can't be read. Every creation, publication, removal and deletion is in the activity log.
+
+**Articles in the code** (`content/insights.ts`) still work and appear beside the ones from the admin, but can't be edited there.

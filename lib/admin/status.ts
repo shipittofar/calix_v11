@@ -5,6 +5,7 @@ import { clientIp, trustedProxyHeader } from "@/lib/client-ip";
 import { encryptionKey } from "@/lib/settings/crypto";
 import { inspectStoreFile, longHeldLocks, readStore, storeDir, storeStatus } from "@/lib/settings/store";
 import { STORE_FILES, type StoreName } from "@/lib/settings/schema";
+import { listArticles } from "@/lib/articles/store";
 import { currentPlan } from "@/lib/delivery/enquiry";
 import { telegramAllowed } from "@/lib/delivery/plan";
 import { explain } from "@/lib/delivery/codes";
@@ -86,6 +87,16 @@ async function storage(): Promise<Check[]> {
             : `Revision ${h.revision}, saved ${new Date(h.updatedAt ?? 0).toLocaleString("en-GB", { timeZone: "UTC" })} UTC. Previous version kept: ${h.backup === "valid" ? "yes" : "no"}.${perms}`,
     });
   }
+  const { articles, broken } = await listArticles();
+  const live = articles.filter((a) => a.live).length;
+  checks.push({
+    id: "articles",
+    label: "Articles",
+    level: broken.length ? "problem" : "ok",
+    detail: broken.length
+      ? `Unreadable or invalid: ${broken.join(", ")}. The last good copy is used where there is one. Restore from a backup (runbook §5).`
+      : `${live} published, ${articles.length - live} not published.`,
+  });
   const restore = await restoreState();
   if (restore.at) {
     checks.push({

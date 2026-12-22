@@ -4,6 +4,8 @@
 **Revision:** 3 (2026-10-24). It supersedes revision 2 (commit `b49f001`), which planned the admin before any of it existed.
 **Repository state audited:** branch `claude/quirky-cannon-o525ld`, commit `5bcd584` (working tree clean apart from these four documents).
 
+**Update of 2026-12-22:** at the owner's request, articles are now written and published in the admin, with image upload (`docs/admin-panel-runbook.md` §13). The rows this replaces are marked "Superseded 2026-12-22". Everything else describes the audited commit.
+
 **Companion documents (same folder):**
 - `ADMIN_PANEL_FEATURE_MATRIX.md`: one row per capability, with status, evidence and acceptance criteria.
 - `ADMIN_PANEL_API_GAPS.md`: the backend surface as built, file formats, contracts and the remaining proposals.
@@ -204,7 +206,7 @@ This covers every category in the audit brief (A–G). It distinguishes **websit
 | Contact facts, legal name, address, social links, footer copyright, reply time | `settings.json` (defaults in `content/site.ts`) | **Fully editable (done)** | Change without a deploy, owned by the business | — |
 | Page copy and layout, home sections, service pages, studio, process | `content/*.ts`, `components/**` | **Code-controlled** | Designed narrative and brand rules (`docs/calix-master-brief.md`, `docs/scroll-narrative.md`); changes need design review, not form edits | Copy changes become frequent and owned by non-developers |
 | Case studies and portfolio | `content/work.ts` | **Code-controlled, specialised workflow** | Each project carries publication level, client approval reference and evidence grades, checked at build (`assertProjectValid`); a form would bypass that review | Several projects a month |
-| Articles (Insights) | `content/insights.ts` | **Code-controlled** | Gate G3, named authors, editorial review | Regular publishing starts |
+| Articles (Insights) | `SETTINGS_DIR/articles`, plus `content/insights.ts` | **Fully editable** (Superseded 2026-12-22; was code-controlled) | Named author, real dates, image descriptions and gate G3 are enforced by the server when publishing (`lib/articles/guide.ts`, `publish.ts`) | — |
 | Testimonials and verified outcomes | Placeholders (`docs/content-gaps.md` #2–3) | **Code-controlled** | Need written client permission and an approval reference | As above |
 | Team | Placeholders (`/studio`) | **Code-controlled** | Gate G0 | — |
 | SEO titles and descriptions, canonical URLs | `lib/seo.ts` (`pageMetadata` per page), `lib/site-url.ts` | **Code-controlled** | Coupled to routes, sitemap and gates (`docs/seo-audit.md`) | — |
@@ -240,7 +242,7 @@ This covers every category in the audit brief (A–G). It distinguishes **websit
 | SMTP host, port, user and password; `ENQUIRY_FROM`; `FORM_SECRET`; `SESSION_SECRET`; `SETTINGS_ENCRYPTION_KEY(_PREVIOUS)`; `SETTINGS_DIR`; `TRUSTED_PROXY_HEADER`; `TELEGRAM_DELIVERY_ALLOWED`; `SITE_URL`; `NOINDEX`; build flags | Environment (`README.md` table) | **Never editable in the UI.** The status page shows "set" or "not set" only (tested: `admin-auth.test.ts`, "the status page reports server settings as set or not set, never their values") |
 | Branding, colours, logo | `lib/palette.ts`, `public/brand/` | **Code-controlled** (brand rules) |
 | Feature flags, launch gates | `content/site.ts` `gates`, environment | **Code-controlled** (coupled to content) |
-| Upload limits, media policies | None: no uploads | **Not applicable** |
+| Upload limits, media policies | `lib/articles/media.ts` | **Fixed in code** (Superseded 2026-12-22; there were no uploads): 1 MB, four image types, stored again as WebP |
 
 ### E. Notifications
 
@@ -267,6 +269,7 @@ This covers every category in the audit brief (A–G). It distinguishes **websit
 
 ### G. Media
 
+- **Superseded 2026-12-22:** the article editor accepts images. The risks below are handled in `lib/articles/media.ts` and `app/admin/articles/upload/route.ts`: every image is decoded and written again, names are generated, images stay private until published, and unused ones are removed once they are 7 days old, at the next publication. There is still no media library.
 - **No uploads, no media library, by design.**
 - The only media are brand files in `public/brand/` and future case-study visuals referenced by path in `content/work.ts`, with alt text and captions reviewed in code.
 - An upload feature would add the unsafe-upload, orphaned-file and broken-reference risks listed in the brief, with no current need.
@@ -336,7 +339,7 @@ Tenant isolation is **not applicable**: there is one organisation and no multi-t
 | Mass assignment | Controlled | Strict Zod objects; fields read explicitly (`lib/settings/general-form.ts` `readValues`); `tests/unit/input-hardening.test.ts` |
 | Stored XSS / unsafe HTML | Controlled | Plain text only (single line, no control characters); React escaping; JSON-LD through the escaping `JsonLd` component; URLs `https:` with a host allow-list per platform; `tel:` from E.164 |
 | Secret exposure | Controlled | Token sealed and write-only; status shows set/not set; seeded-secret tests ("the bot token never appears in pages, responses or server logs"); CI diagnostics redacted (`tests/helpers/diagnostics.ts`) |
-| Unsafe uploads | Not applicable | No upload anywhere |
+| Unsafe uploads | Controlled (Superseded 2026-12-22; there was no upload) | Session and same-origin check, 1 MB and 50-megapixel limits, 60 per 10 minutes, decoded and stored again as WebP; `tests/integration/admin-articles.test.ts` |
 | Insecure destructive operations | Controlled | No delete in the UI. Restore and rollback are CLI-only, refuse while the site runs, and are journalled |
 | Audit trail | Done | Two hash-chained streams; actor, action, outcome, IP hash (HMAC), redacted changes; chain verified on the status page; never passwords, codes, tokens or full secrets |
 | Admin headers | Done | Nonce CSP, `no-store`, `X-Robots-Tag`, COOP, `Referrer-Policy: no-referrer` (`proxy.ts`) |
@@ -404,7 +407,7 @@ There is **no landing dashboard today**: `/admin` opens on General settings. The
 | Contact form fields and options | `lib/enquiry/schema.ts`, `content/services.ts` | Intentionally hardcoded | — | — | — | — | A contract (`contact-contract.test.ts`) |
 | Home sections, service pages, studio, process copy | `content/*.ts`, components | Intentionally hardcoded | — | — | — | — | §5A |
 | Work / case studies | `content/work.ts` | Specialised workflow **in code** (evidence rules) | — | — | — | — | `assertProjectValid` |
-| Insights / articles | `content/insights.ts` | Intentionally hardcoded (gate G3) | — | — | — | — | — |
+| Insights / articles | `SETTINGS_DIR/articles` | **Fully (Superseded 2026-12-22)** | Articles | Save draft, publish, take offline, delete | None | — | `app/admin/articles/`, `lib/articles/` |
 | SEO metadata, canonical, sitemap, robots | `lib/seo.ts`, `app/sitemap.ts`, `app/robots.ts` | Intentionally hardcoded | — | — | — | — | — |
 | Privacy page | `app/privacy/page.tsx` | Intentionally hardcoded; **legal text missing** | — | — | Owner/legal (F1) | P0 for Telegram | `docs/content-gaps.md` #7, #21 |
 | Brand assets, palette | `public/brand/`, `lib/palette.ts` | Intentionally hardcoded | — | — | — | — | Brand rules |
@@ -474,7 +477,7 @@ Most of revision 2's phases are delivered (`ADMIN_PANEL_IMPLEMENTATION_PLAN.md` 
 
 **Assumptions:**
 - One server, one PM2 fork process, and a persistent `SETTINGS_DIR` (reported; enforced by status checks; not observed).
-- The scope decision of revision 2 (no CMS, no enquiry storage) stands unless the owner says otherwise.
+- The scope decision of revision 2 (no CMS, no enquiry storage) stands unless the owner says otherwise. (The owner asked for an article editor on 2026-12-22; there is still no enquiry storage.)
 
 **Limitations:**
 - No access to the live server or to GitHub Actions results.
@@ -485,7 +488,7 @@ Most of revision 2's phases are delivered (`ADMIN_PANEL_IMPLEMENTATION_PLAN.md` 
 | # | Question | Recommended answer |
 |---|---|---|
 | Q1 | Who drafts and approves the privacy notice text (F1), and should Telegram be used at all at launch? | Launch with email only; enable Telegram after the notice is published |
-| Q2 | Should page copy, case studies or articles ever be edited outside the code? | Not now; revisit when content changes more than monthly (§5A) |
+| Q2 | Should page copy, case studies or articles ever be edited outside the code? | Articles: yes, decided and built on 2026-12-22. Page copy and case studies: not now; revisit when content changes more than monthly (§5A) |
 | Q3 | Will an analytics provider be chosen (needs a consent decision)? | Only then consider KPI widgets |
 | Q4 | Is an enquiry inbox (stored enquiries) wanted? | No: it adds personal-data storage and retention duties for no current need |
 | Q5 | Should `/admin` be limited to known IP addresses in Nginx (optional allow-list)? | Yes if the team works from stable addresses |
