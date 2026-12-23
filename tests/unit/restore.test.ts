@@ -140,6 +140,39 @@ test("default: live administrators are kept, so a disabled account stays disable
   rmSync(w.work, { recursive: true, force: true });
 });
 
+test("articles and their images are in the backup and come back with it; a rollback undoes that too", () => {
+  const w = setup();
+  assert.equal(cli(w.env, "add", "owner@example.com").status, 0);
+  settings(w.env, "A");
+  const article = (code: string) =>
+    store(w.env, `const { createArticle, saveDraft, listArticles } = await import("@/lib/articles/store"); const { saveImage } = await import("@/lib/articles/media");
+      const { default: sharp } = await import("sharp"); ${code}`);
+  const id = article(`const a = (await createArticle("t")).value;
+    const { image } = await saveImage(await sharp({ create: { width: 1300, height: 700, channels: 3, background: "white" } }).png().toBuffer(), "cover.png");
+    await saveDraft(a.id, { ...a.draft, title: "From the backup", cover: { ...image, alt: "", caption: "" } }, { by: "t", baseRevision: 1 });
+    process.stdout.write(a.id);`);
+  const archive = backup(w);
+  const [image] = readdirSync(join(w.dir, "media"));
+
+  article(`const a = (await listArticles()).articles[0]; await saveDraft(a.id, { ...a.draft, title: "Changed later" }, { by: "t", baseRevision: a.revision });
+    const b = (await createArticle("t")).value; await saveDraft(b.id, { ...b.draft, title: "Written later" }, { by: "t", baseRevision: 1 });`);
+  rmSync(join(w.dir, "media", image));
+  const file = join(w.dir, "articles", `${id}.json`);
+  const before = [sha(file), sha(`${file}.bak`)];
+  const titles = () => readdirSync(join(w.dir, "articles")).filter((f) => f.endsWith(".json")).map((f) => json(join(w.dir, "articles"), f).draft.title).sort();
+
+  const r = cli(w.env, "restore", archive);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /1 article\(s\) with their images/);
+  assert.deepEqual(titles(), ["From the backup", "Written later"]);
+  assert.ok(existsSync(join(w.dir, "media", image)));
+
+  assert.equal(cli(w.env, "restore", "--rollback").status, 0);
+  assert.deepEqual(titles(), ["Changed later", "Written later"]);
+  assert.deepEqual([sha(file), sha(`${file}.bak`)], before, "byte-identical to before the restore");
+  rmSync(w.work, { recursive: true, force: true });
+});
+
 test("--restore-admins brings every restored account back disabled, with a new session version", () => {
   const w = setup();
   assert.equal(cli(w.env, "add", "owner@example.com").status, 0);

@@ -19,8 +19,8 @@ import {
   JourneyDrawing,
 } from "@/components/plate/drawings";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { orgId, pageUrl, ref, serviceId, websiteId } from "@/lib/schema";
-import { articles } from "@/content/insights";
+import { orgId, pageUrl, ref, serviceId, webPageNode } from "@/lib/schema";
+import { getArticles } from "@/lib/articles/public";
 
 export const dynamicParams = false;
 
@@ -54,7 +54,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[serv
   const page = servicePages[service.key];
   const Drawing = drawings[service.plate.kind];
   const work = projectsForService(service.key);
-  const relatedArticles = articles.filter((a) => !a.fixture && a.services.includes(service.key)).slice(0, 3);
+  const relatedArticles = (await getArticles()).filter((a) => !a.fixture && a.services.includes(service.key)).slice(0, 3);
   const path = `/services/${service.slug}`;
 
   return (
@@ -255,15 +255,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[serv
 
       <JsonLd
         data={[
-          {
-            "@context": "https://schema.org",
-            "@type": "WebPage",
-            "@id": `${pageUrl(path)}#webpage`,
-            url: pageUrl(path),
-            name: page.seoTitle,
-            isPartOf: ref(websiteId),
-            about: ref(serviceId(path)),
-          },
+          webPageNode({ path, name: page.seoTitle, description: page.metaDescription, about: ref(serviceId(path)) }),
           {
             "@context": "https://schema.org",
             "@type": "Service",

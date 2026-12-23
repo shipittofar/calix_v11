@@ -8,6 +8,7 @@ import { z } from "zod";
 import { parseStoreText, readStore, replaceStore, storeDir, storeStatus, withLock } from "@/lib/settings/store";
 import { unsealWith } from "@/lib/settings/crypto";
 import type { AdminsFile, StoreName } from "@/lib/settings/schema";
+import { ARCHIVED_ARTICLE, keepArticlesAside, putArticles, readArchived, rollBackArticles, type ArchivedArticles } from "@/lib/articles/restore";
 import { liveInstances } from "./instances";
 import { audit } from "./audit";
 
@@ -22,6 +23,8 @@ import { audit } from "./audit";
  *   (allow-listed regular files, valid content, every encrypted value readable);
  * - keeps the live administrators by default; with `--restore-admins` (e.g. when the live file is
  *   lost) every restored account comes back *disabled*, to be re-enabled one by one;
+ * - brings back articles and their images too, and keeps articles written after the backup
+ *   (lib/articles/restore.ts);
  * - never overwrites audit logs, and never changes the archive.
  *
  * It runs as a journalled transaction, so an interruption at any point leaves a state that is
@@ -62,6 +65,9 @@ const markerSchema = z.object({
   existed: z.array(z.string().regex(FILE)),
   /** Data files the restore replaces (only these are put back by a rollback). */
   replaces: z.array(z.enum(["settings", "delivery", "status", "admins"])),
+  /** Articles the restore replaces or adds, and which of their files were there before (copied into `aside/articles`). */
+  articles: z.array(z.string().regex(/^art_[a-z0-9]{12}$/)).default([]),
+  articlesExisted: z.array(z.string().regex(/^art_[a-z0-9]{12}\.json(?:\.bak)?$/)).default([]),
 });
 type Marker = z.infer<typeof markerSchema>;
 
@@ -115,7 +121,7 @@ export async function restoreState(): Promise<RestoreState> {
 }
 
 export type RestoreOptions = { archive: string; restoreAdmins: boolean; now?: Date };
-export type RestoreReport = { restored: string[]; keptAdmins: boolean; disabledAccounts: string[]; asideDir: string };
+export type RestoreReport = { articles: number; restored: string[]; keptAdmins: boolean; disabledAccounts: string[]; asideDir: string };
 
 class RestoreError extends Error {}
 const fail = (message: string): never => {
@@ -223,7 +229,7 @@ export async function performRestore(opts: RestoreOptions): Promise<RestoreRepor
   for (const e of entries) {
     const clean = e.name.replace(/^\.\//, "");
     if (e.name.startsWith("/") || e.name.split("/").includes("..")) fail(`The archive contains an unsafe path (${e.name}). Nothing was changed.`);
-    if (!ALLOWED.test(e.name)) continue; // heartbeats, older restore copies, anything else: ignored
+    if (!ALLOWED.test(e.name) && !ARCHIVED_ARTICLE.test(e.name)) continue; // heartbeats, older restore copies, anything else: ignored
     if (e.type !== "-") fail(`${clean} in the archive is not a regular file. Nothing was changed.`);
     wanted.push(e.name);
   }
@@ -252,6 +258,10 @@ export async function performRestore(opts: RestoreOptions): Promise<RestoreRepor
       values.set(name, value);
     }
     if (!values.size) fail("The archive holds no settings files. Nothing was changed.");
+    const archived = await readArchived(scratch);
+    if ("bad" in archived) fail(`${archived.bad} in the archive is not valid. Nothing was changed.`);
+    const writing = archived as ArchivedArticles;
+    const articleIds = writing.articles.map((a) => a.id);
 
     const current = await readStore("admins");
     const restoreAdmins = values.has("admins") && (opts.restoreAdmins || !current);
@@ -292,11 +302,12 @@ export async function performRestore(opts: RestoreOptions): Promise<RestoreRepor
       await mkdir(join(asidePath, "archive-audit"), { recursive: true, mode: 0o700 });
       await copyFile(join(scratch, w), join(asidePath, "archive-audit", w));
     }
+    const articlesExisted = await keepArticlesAside(dir, asidePath, articleIds);
     await syncPath(asidePath);
     await syncPath(dir);
 
     // 3. Record the restore before any live file changes.
-    const marker: Marker = { v: 2, state: "in-progress", at, archive: basename(opts.archive), aside, check: secretCheck(), existed, replaces: [...values.keys()] };
+    const marker: Marker = { v: 2, state: "in-progress", at, archive: basename(opts.archive), aside, check: secretCheck(), existed, replaces: [...values.keys()], articles: articleIds, articlesExisted };
     await restoreTestHooks.beforeMarker?.();
     await writeMarker(dir, marker);
     liveChanged = true;
@@ -322,6 +333,8 @@ export async function performRestore(opts: RestoreOptions): Promise<RestoreRepor
       await restoreTestHooks.afterReplace?.(name);
     }
 
+    if ((await putArticles(dir, scratch, writing, "restore")) === "busy") fail(unfinished(aside, "the articles are locked by another process"));
+
     // 5. Done. Until SESSION_SECRET changes, the admin stays unavailable (restoreState).
     await restoreTestHooks.beforeComplete?.();
     await writeMarker(dir, { ...marker, state: "complete" });
@@ -330,9 +343,9 @@ export async function performRestore(opts: RestoreOptions): Promise<RestoreRepor
       adminId: "cli",
       action: "settings.restore",
       outcome: "success",
-      changes: { archive: basename(opts.archive), restored: [...values.keys()], adminsRestored: restoreAdmins, accountsDisabled: disabledAccounts.length },
+      changes: { archive: basename(opts.archive), restored: [...values.keys()], articles: articleIds.length, adminsRestored: restoreAdmins, accountsDisabled: disabledAccounts.length },
     });
-    return { restored: [...values.keys()].map((n) => `${n}.json`), keptAdmins: !restoreAdmins, disabledAccounts, asideDir: aside };
+    return { articles: articleIds.length, restored: [...values.keys()].map((n) => `${n}.json`), keptAdmins: !restoreAdmins, disabledAccounts, asideDir: aside };
   } catch (error) {
     if (liveChanged) {
       if (error instanceof RestoreError && error.message.startsWith("The restore stopped")) throw error;
@@ -366,7 +379,7 @@ export async function performRollback(): Promise<RollbackReport> {
   }
   const asidePath = join(dir, m.aside);
   const files = m.replaces.flatMap((n) => [`${n}.json`, `${n}.json.bak`]);
-  const missing = files.filter((f) => m.existed.includes(f) && !existsSync(join(asidePath, f)));
+  const missing = [...files.filter((f) => m.existed.includes(f)), ...m.articlesExisted.map((f) => `articles/${f}`)].filter((f) => !existsSync(join(asidePath, f)));
   if (missing.length) fail(`${m.aside}/ is missing ${missing.join(", ")}; roll back by hand (runbook §5). Nothing was changed.`);
 
   try {
@@ -388,6 +401,12 @@ export async function performRollback(): Promise<RollbackReport> {
         }
       });
       if (done === "busy") fail(`${name}.json is locked by another process; stop it and run the rollback again`);
+    }
+    const writing = await rollBackArticles(dir, asidePath, m.articles, m.articlesExisted);
+    if (writing === "busy") fail("the articles are locked by another process; stop it and run the rollback again");
+    else {
+      putBack.push(...writing.putBack);
+      removed.push(...writing.removed);
     }
     await writeMarker(dir, { ...m, state: "rolled-back", check: secretCheck() });
     await audit({ adminId: "cli", action: "settings.restore.rollback", outcome: "success", changes: { aside: m.aside, putBack, removed } });

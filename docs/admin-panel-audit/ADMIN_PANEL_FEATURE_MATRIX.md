@@ -117,12 +117,12 @@ Rationale and revisit triggers: `ADMIN_PANEL_AUDIT.md` §5.
 |---|---|---|---|
 | CAT-01 | Page copy and layout (home, services, studio) | `content/*.ts`, `components/**` | Hardcoded (intentional) |
 | CAT-02 | Case studies / portfolio | `content/work.ts` (`assertProjectValid`) | Hardcoded (intentional, evidence workflow) |
-| CAT-03 | Articles | `content/insights.ts` | Hardcoded (intentional) |
+| CAT-03 | Articles | `SETTINGS_DIR/articles` (`lib/articles/`), `content/insights.ts` | Implemented 2026-12-22 (runbook §13; ut `articles.test.ts`, it `admin-articles.test.ts`) |
 | CAT-04 | Team | `/studio` placeholders | Hardcoded (intentional) |
 | CAT-05 | Testimonials and outcomes | Placeholders | Hardcoded (intentional, approval needed) |
 | CAT-06 | SEO metadata, canonical URLs | `lib/seo.ts`, `lib/site-url.ts` | Hardcoded (intentional) |
 | CAT-07 | Navigation and footer link lists | `content/site.ts`, `SiteFooter.tsx` | Hardcoded (intentional) |
-| CAT-08 | Media and brand assets | `public/brand/`, `lib/palette.ts` | Hardcoded (intentional, no uploads) |
+| CAT-08 | Media and brand assets | `public/brand/`, `lib/palette.ts` | Hardcoded (intentional). Article images are uploaded in the editor (CAT-03) |
 | CAT-09 | Legal pages | `app/privacy/page.tsx` | Hardcoded (intentional; text is LEG-01) |
 | CAT-10 | Public user accounts | None exist | Not applicable |
 | CAT-11 | Multiple roles | One role | Not justified (`ADMIN_PANEL_AUDIT.md` §7) |

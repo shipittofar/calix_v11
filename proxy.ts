@@ -1,20 +1,41 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { MOTION_BOOT_SCRIPT } from "@/lib/motion";
+import { articleAt } from "@/lib/articles/public";
 import { ABSOLUTE_MS, SESSION_COOKIE, cookieOptions, sessionFresh, signToken, verifyToken, type SessionPayload } from "@/lib/admin/session-token";
 
 /**
- * Admin routes only (see `config.matcher`): a nonce-based Content-Security-Policy, no caching,
+ * Article addresses (/insights/<slug>). Published articles go on to their page, which is static.
+ * An article that moved is redirected, and anything else gets "page not found" from here: the page
+ * itself would keep a copy on disk of every address someone makes up.
+ */
+async function articleAddress(request: NextRequest) {
+  let slug: string;
+  try {
+    slug = decodeURIComponent(request.nextUrl.pathname.slice("/insights/".length));
+  } catch {
+    slug = "";
+  }
+  const found = await articleAt(slug);
+  if (found === slug) return NextResponse.next();
+  const url = request.nextUrl.clone();
+  url.pathname = found ? `/insights/${found}` : "/_not-found";
+  return found ? NextResponse.redirect(url, 308) : NextResponse.rewrite(url);
+}
+
+/**
+ * Admin routes: a nonce-based Content-Security-Policy, no caching,
  * no indexing, and the session's idle timer refreshed on each visit.
  *
  * This is not an authorisation boundary: every admin page and Server Action calls requireAdmin()
- * itself (lib/admin/session.ts). Public pages are untouched by this file.
+ * itself (lib/admin/session.ts). Of the public pages, only article addresses pass through this file.
  */
 const motionHash = `'sha256-${createHash("sha256").update(MOTION_BOOT_SCRIPT).digest("base64")}'`;
 // next/image renders the logo (in the hidden public header and footer) with this exact style attribute.
 const imageStyleHash = `'sha256-${createHash("sha256").update("color:transparent").digest("base64")}'`;
 
 export function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith("/insights/")) return articleAddress(request);
   const nonce = randomBytes(16).toString("base64");
   const dev = process.env.NODE_ENV === "development";
   const csp = [
@@ -51,5 +72,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin", "/admin/:path*"],
+  matcher: ["/admin", "/admin/:path*", "/insights/:slug"],
 };

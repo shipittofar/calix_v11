@@ -204,7 +204,35 @@ CLS is 0 on all tested pages. Hosting, CDN and TTFB can only be measured after d
 
 ---
 
-## 7. Not done, deliberately
+## 7. Update of 2026-12-22
+
+Changed in the code. Not deployed by this change.
+
+- **Work chapter (home):** visitors no longer see "Project 01 · awaiting an approved project". Development and internal previews still do.
+- **Home loading:** the grain texture is painted on a canvas, so it is no longer the page's largest content. The loading screen's logo comes from the image optimizer (at most 18 KB, downloaded once; before, 61 KB twice). The story's layout is no longer recomputed when nothing changed.
+- **Loading screen, shortened at the owner's request:** it shows for 0.8 s at least and 1.6 s at most, then leaves in 0.4 s (before: 1.5 s, 3.2 s and 0.8 s). The light that swept across the logo was removed, because the shorter time leaves no room for it.
+- **Image caching:** `/cinema` and `/brand` files are cached for a day, then for a week with a background check (`next.config.ts`). A replaced file can show the old version for up to a day; use a new file name to show it at once.
+- **Structured data:** every main page has a page node with an `@id`, tied to the site (`webPageNode` in `lib/schema.ts`): `WebPage`, `CollectionPage` (`/services`, holding the `ItemList`), `AboutPage`, `ContactPage`. `Article` and `CreativeWork` also carry their images, language and address.
+- **Articles:** links, subheadings, ordered lists, images, tables, a cover and an author profile link, checked at build time (`assertArticleValid`). Articles and case studies use their own image in link previews. Only articles have a last-modified date in the sitemap, because only they have a real one.
+
+- **Article editor in the admin:** articles are published without a deploy, with a live guide for title, description, headings, links and image descriptions (`docs/admin-panel-runbook.md` §13). A moved article redirects (308), unknown addresses answer 404, and the sitemap includes articles from the third one on.
+
+Local lab numbers, production build, phone-sized screen, slow 4G and a 4× slower processor. Medians of 3 runs before and 5 after for the home page, 2 for the service page (measured before the loading screen was shortened). **Not field data.**
+
+| Page | | LCP | TBT | Downloaded |
+|---|---|---|---|---|
+| `/` | before | 4.3 s | 1.17 s | 715 KB |
+| `/` | after, loading screen unchanged | 3.1 s (1.6–3.1 s) | 0.94 s | 614 KB |
+| `/` | after, loading screen shortened | 1.8 s (1.2–2.6 s) | 0.98 s | 613 KB |
+| `/services/web-design-development` | after | 1.5 s | about 0.44 s | 286 KB |
+
+In this test the loading screen starts to leave about 2.6 s after the visit starts; before it was shortened, about 4.2 s. **Still open:** the main thread is busy for about a second while the story engine starts.
+
+**Server, not code (seen on the live site on 2026-12-22):** the bare domain answers with the site instead of redirecting to www, and HTTP/2 is off. Steps: `docs/admin-panel-runbook.md` §3.
+
+---
+
+## 8. Not done, deliberately
 
 - No location, city or industry landing pages: no evidence or offices to support them (IA §2.1).
 - No keyword-targeted copy changes beyond titles and descriptions.

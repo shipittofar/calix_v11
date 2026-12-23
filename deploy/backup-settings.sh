@@ -8,6 +8,8 @@
 # the archive is complete. The archive is listed (verified) before it counts as a backup; on any
 # failure the partial file is removed and the script exits non-zero, so cron can report it.
 #
+# Articles and their images (articles/, media/) are included, so archives grow with every image.
+#
 # The visit database (analytics/) is left out: a live SQLite file can't be copied safely with tar.
 # Back it up with sqlite3's .backup command instead (runbook, "Visit statistics").
 #

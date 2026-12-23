@@ -6,17 +6,15 @@ import { collaboration, processSteps } from "@/content/process";
 import { CtaBand, PageHeader, SectionTitle } from "@/components/ui/PageParts";
 import { ContentPlaceholder } from "@/components/ui/Pending";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { siteUrl } from "@/lib/site-url";
 import { showInternalPlaceholders } from "@/lib/display";
 import { gates } from "@/content/site";
-import { orgId, ref } from "@/lib/schema";
+import { orgId, ref, webPageNode } from "@/lib/schema";
 
-export const metadata: Metadata = pageMetadata({
-  title: "About the studio",
-  description:
-    "CALIX is a digital branding and growth studio. How we work, what we believe, and how we plan brand, website, marketing and search together.",
-  path: "/studio",
-});
+const title = "About the studio";
+const description =
+  "CALIX is a digital branding and growth studio. How we work, what we believe, and how we plan brand, website, marketing and search together.";
+
+export const metadata: Metadata = pageMetadata({ title, description, path: "/studio" });
 
 const principles = [
   {
@@ -126,13 +124,7 @@ export default function StudioPage() {
       <CtaBand />
 
       <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "AboutPage",
-          name: "Studio",
-          url: `${siteUrl}/studio`,
-          about: ref(orgId),
-        }}
+        data={webPageNode({ type: "AboutPage", path: "/studio", name: title, description, mainEntity: ref(orgId) })}
       />
     </>
   );

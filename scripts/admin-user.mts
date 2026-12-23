@@ -105,7 +105,8 @@ async function main() {
     if (!archive) fail("Usage: admin-user restore <archive> [--restore-admins] | restore --rollback");
     try {
       const r = await performRestore({ archive: archive!, restoreAdmins: args.includes("--restore-admins") });
-      console.log(`Restored ${r.restored.join(", ")}. The files that were there are kept in ${r.asideDir}/ inside SETTINGS_DIR.`);
+      console.log(`Restored ${r.restored.join(", ")}${r.articles ? ` and ${r.articles} article(s) with their images` : ""}. The files that were there are kept in ${r.asideDir}/ inside SETTINGS_DIR.`);
+      if (r.articles) console.log("Articles written after the backup were kept as they are.");
       console.log(
         r.keptAdmins
           ? "Administrators: kept from the live server (pass --restore-admins to take them from the backup)."

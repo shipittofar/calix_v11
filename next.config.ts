@@ -11,6 +11,14 @@ const securityHeaders = [
 ];
 
 /**
+ * The images in public/ keep their names when they are replaced, so they can't be cached for good
+ * like the hashed build files. Browsers reuse them for a day, then for a week while they check for a
+ * new version in the background. The image optimizer reads max-age too: a replaced image shows within
+ * a day, or at once under a new file name.
+ */
+const publicImageCache = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
+
+/**
  * The olive story on the home page is included in every build, public production builds too
  * (owner decision of 2026-11-13, recorded in docs/imagery-direction.md §5). STORY_PREVIEW=false
  * is the off switch: components/home/story/StorySlot then resolves to an empty stand-in, so neither
@@ -59,7 +67,11 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      { source: "/cinema/:path*", headers: publicImageCache },
+      { source: "/brand/:path*", headers: publicImageCache },
+    ];
   },
 };
 

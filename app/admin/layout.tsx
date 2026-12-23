@@ -30,6 +30,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
                   <Link href="/admin">General settings</Link>
                 </li>
                 <li>
+                  <Link href="/admin/articles">Articles</Link>
+                </li>
+                <li>
                   <Link href="/admin/analytics">Visitor analytics</Link>
                 </li>
                 <li>

@@ -6,6 +6,7 @@ import { services } from "@/content/services";
 import { collaboration, processSteps } from "@/content/process";
 import { featuredProjects, workGateMet } from "@/content/work";
 import { ContentPlaceholder, Fact } from "@/components/ui/Pending";
+import { showInternalPlaceholders } from "@/lib/display";
 
 /**
  * The home page as the seven-chapter scroll story (docs/scroll-story-build-plan.md):
@@ -36,15 +37,17 @@ const RAIL = [
 export async function Chapters() {
   const { replyTime } = await getPublicSettings();
   const projects = workGateMet ? featuredProjects.slice(0, 3) : [];
+  // One label per approved project. Empty places are marked in development and previews only, so
+  // visitors never read an internal note.
+  const slots = [0, 1, 2].filter((k) => projects[k] || showInternalPlaceholders);
   return (
     <div className="cx surface-inverse" data-cx>
       {/* Loading screen: the chapter 06 logo, shown only in motion mode while the story engine
           loads (app/cinema.css). Decorative: the page beneath stays in the accessibility tree. */}
       <div className="cx-loader" aria-hidden="true">
-        {/* Unoptimised on purpose: the sheen in app/cinema.css masks with this same file, so the
-            browser downloads it once. */}
         <div className="cx-loader__mark">
-          <Image src="/brand/calix-primary-reversed.png" alt="" width={953} height={1084} unoptimized loading="eager" />
+          {/* Shown at up to 281 × 320 px (app/cinema.css), so this size gives a sharp, light file. */}
+          <Image src="/brand/calix-primary-reversed.png" alt="" width={320} height={364} loading="eager" fetchPriority="high" />
         </div>
       </div>
       {/* The track gives the story its scroll length; the stage inside it is held in view by CSS
@@ -52,7 +55,7 @@ export async function Chapters() {
       <div className="cx-track" data-cx-track>
       <div className="cx-stage" data-cx-stage>
         <canvas className="cx-canvas" data-cx-canvas aria-hidden="true" />
-        <div className="cx-grain" data-cx-grain aria-hidden="true" />
+        <canvas className="cx-grain" data-cx-grain aria-hidden="true" />
 
         {/* 01 Origin: the headline is visible on first paint and never gated by the motion. */}
         <section className="cx-ch cx-ch1" data-cx-rest="0" aria-labelledby="hero-title">
@@ -273,30 +276,32 @@ export async function Chapters() {
                 </span>
               </p>
             </div>
-            <ul className="cx-slots">
-              {[0, 1, 2].map((k) => {
-                const p = projects[k];
-                return (
-                  <li
-                    key={k}
-                    className={`cx-slot tl tl--fade${p ? "" : " cx-motion-only"}`}
-                    data-cx-slot={k}
-                    data-in={f2(8 + k * 0.06, 8.1 + k * 0.06)}
-                    data-out={f2(8.56 + k * 0.02, 8.68 + k * 0.02)}
-                  >
-                    <span>
-                      {p ? (
-                        <Link href={`/work/${p.slug}`} className="link">
-                          {p.title}
-                        </Link>
-                      ) : (
-                        <>Project {String(k + 1).padStart(2, "0")} · awaiting an approved project</>
-                      )}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+            {slots.length > 0 ? (
+              <ul className="cx-slots">
+                {slots.map((k) => {
+                  const p = projects[k];
+                  return (
+                    <li
+                      key={k}
+                      className={`cx-slot tl tl--fade${p ? "" : " cx-motion-only"}`}
+                      data-cx-slot={k}
+                      data-in={f2(8 + k * 0.06, 8.1 + k * 0.06)}
+                      data-out={f2(8.56 + k * 0.02, 8.68 + k * 0.02)}
+                    >
+                      <span>
+                        {p ? (
+                          <Link href={`/work/${p.slug}`} className="link">
+                            {p.title}
+                          </Link>
+                        ) : (
+                          <>Project {String(k + 1).padStart(2, "0")} · awaiting an approved project</>
+                        )}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
             {projects.length === 0 ? (
               <div className="cx-static-only">
                 <ContentPlaceholder

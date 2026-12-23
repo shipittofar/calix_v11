@@ -4,9 +4,9 @@ import { useEffect } from "react";
 import { CINEMA_MOTION_QUERY } from "@/lib/motion";
 
 /** How long the logo loading screen stays at least, so its opening motion can finish (ms). */
-const LOADER_MIN_MS = 1500;
+const LOADER_MIN_MS = 800;
 /** How long the loading screen takes to leave (matches cx-loader-out in app/cinema.css, ms). */
-const LOADER_OUT_MS = 900;
+const LOADER_OUT_MS = 450;
 
 /**
  * Plays the home page's scroll story (docs/scroll-story-build-plan.md). When motion is allowed
